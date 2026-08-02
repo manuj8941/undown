@@ -80,7 +80,14 @@ def get_common_ydl_opts() -> Dict[str, Any]:
     if ffmpeg_bin:
         opts["ffmpeg_location"] = str(Path(ffmpeg_bin).parent)
 
+    # Check for cookies.txt in working directory or package directory
+    for candidate in [Path("cookies.txt"), Path(__file__).parent / "cookies.txt"]:
+        if candidate.exists():
+            opts["cookiefile"] = str(candidate.resolve())
+            break
+
     return opts
+
 
 
 def format_duration(seconds: Optional[int]) -> str:
