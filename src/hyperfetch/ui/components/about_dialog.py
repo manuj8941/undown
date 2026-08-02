@@ -80,7 +80,7 @@ class AboutDialog(QDialog):
         contact_info = QLabel(
             "👤 <b>Developer:</b> Manuj<br>"
             "✉️ <b>Email:</b> <a href='mailto:manuj8941@gmail.com' style='color: #818CF8;'>manuj8941@gmail.com</a><br>"
-            "🌐 <b>GitHub:</b> <a href='https://github.com/manuj8941/undown' style='color: #818CF8;'>manuj8941/undown</a>"
+            "🌐 <b>GitHub:</b> <a href='https://github.com/manuj8941/hyperfetch' style='color: #818CF8;'>manuj8941/hyperfetch</a>"
         )
         contact_info.setStyleSheet("font-size: 12.5px;")
         contact_info.setOpenExternalLinks(True)
@@ -97,6 +97,7 @@ class AboutDialog(QDialog):
         github_btn.setObjectName("SecondaryButton")
         github_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         github_btn.clicked.connect(self._open_github)
+
 
         folder_btn = QPushButton("📂 Open Downloads")
         folder_btn.setObjectName("SecondaryButton")
@@ -120,7 +121,8 @@ class AboutDialog(QDialog):
 
     def _open_github(self):
         """Open GitHub repository link in default browser."""
-        QDesktopServices.openUrl(QUrl("https://github.com/manuj8941/undown"))
+        QDesktopServices.openUrl(QUrl("https://github.com/manuj8941/hyperfetch"))
+
 
     def _open_folder(self):
         """Open local downloads output directory in File Explorer."""

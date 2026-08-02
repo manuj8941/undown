@@ -75,7 +75,8 @@ hyperfetch/
 
 - **Developer**: Manuj
 - **Email**: [manuj8941@gmail.com](mailto:manuj8941@gmail.com)
-- **GitHub Repository**: [https://github.com/manuj8941/undown](https://github.com/manuj8941/undown)
+- **GitHub Repository**: [https://github.com/manuj8941/hyperfetch](https://github.com/manuj8941/hyperfetch)
+
 
 > *"I enjoy building software that solves problems without creating new ones."* — **Manuj**
 

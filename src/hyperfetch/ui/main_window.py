@@ -353,7 +353,8 @@ class MainWindow(QMainWindow):
         folder_action.triggered.connect(self._open_output_folder)
 
         github_action = menu.addAction("🌐  Visit GitHub Repository")
-        github_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://github.com/manuj8941/undown")))
+        github_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://github.com/manuj8941/hyperfetch")))
+
 
         menu.addSeparator()
 
