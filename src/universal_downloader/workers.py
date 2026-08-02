@@ -75,12 +75,8 @@ class AnalysisWorker(QThread):
 
         except Exception as e:
             err_msg = str(e)
-            if "Sign in to confirm you're not a bot" in err_msg or "cookies-from-browser" in err_msg:
-                user_friendly = (
-                    "YouTube requested bot verification ('Sign in to confirm you\'re not a bot'). "
-                    "YouTube is temporarily restricting automated access for this specific video. "
-                    "Please open YouTube in your web browser (Chrome/Edge), sign in, or try another video link."
-                )
+            if "Sign in to confirm" in err_msg or "bot" in err_msg.lower() or "restricting access" in err_msg.lower():
+                user_friendly = "YouTube is temporarily restricting access to this link. Please try again in a few moments."
             elif "Unsupported URL" in err_msg or "is not a valid URL" in err_msg:
                 user_friendly = "Unsupported or invalid URL format."
             elif "HTTP Error 404" in err_msg or "Video unavailable" in err_msg:
@@ -91,6 +87,7 @@ class AnalysisWorker(QThread):
                 user_friendly = f"Failed to extract info: {clean_error_text(err_msg)}"
 
             self.analysis_error.emit(user_friendly)
+
 
 
 

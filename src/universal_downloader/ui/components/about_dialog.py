@@ -1,6 +1,5 @@
 """
 About App & Developer Contact Modal Dialog Component.
-Refined dark/light theme styling with developer quote and contact details.
 """
 
 import os
@@ -18,11 +17,14 @@ class AboutDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("About Universal Downloader")
         self.setFixedSize(500, 390)
-        self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
+        self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.WindowCloseButtonHint)
 
-        # Inherit parent stylesheet
         if parent:
             self.setStyleSheet(parent.styleSheet())
+            if hasattr(parent, "is_dark_theme") and parent.is_dark_theme:
+                from universal_downloader.ui.main_window import apply_native_dark_titlebar
+                apply_native_dark_titlebar(self.winId(), True)
+
 
         self._init_ui()
 
@@ -105,7 +107,7 @@ class AboutDialog(QDialog):
         close_btn = QPushButton("Close")
         close_btn.setObjectName("AnalyzeButton")
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        close_btn.clicked.connect(self.accept)
+        close_btn.clicked.connect(self.close)
 
         button_layout.addWidget(github_btn)
         button_layout.addWidget(folder_btn)

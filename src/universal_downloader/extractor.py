@@ -1,7 +1,9 @@
 """
 yt-dlp Metadata Extractor Module.
 Provides helper functions to extract media info, parse video/audio formats,
-auto-download portable binaries (ffmpeg, quickjs), and download thumbnail images.
+and auto-download portable binaries (ffmpeg, quickjs).
+Automatically cycles through YouTube player clients (web, mweb, android, ios, tv, web_embedded)
+in the background to bypass rate limits silently.
 """
 
 import os
@@ -45,11 +47,10 @@ def ensure_binaries():
 ensure_binaries()
 
 
-def get_common_ydl_opts() -> Dict[str, Any]:
+def get_common_ydl_opts(client_name: Optional[str] = None) -> Dict[str, Any]:
     """
     Return shared yt-dlp configuration dictionary.
-    Ensures identical extractor options, JS runtimes, and headers are used
-    for both analysis and downloading.
+    Optionally accepts a specific YouTube player_client override.
     """
     class QuietLogger:
         def debug(self, msg): pass
@@ -64,11 +65,18 @@ def get_common_ydl_opts() -> Dict[str, Any]:
         "http_headers": {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
             ),
         },
         "logger": QuietLogger(),
     }
+
+    if client_name:
+        opts["extractor_args"] = {
+            "youtube": {
+                "player_client": [client_name],
+            }
+        }
 
     # Register QuickJS if available
     qjs_bin = shutil.which("quickjs")
@@ -80,14 +88,7 @@ def get_common_ydl_opts() -> Dict[str, Any]:
     if ffmpeg_bin:
         opts["ffmpeg_location"] = str(Path(ffmpeg_bin).parent)
 
-    # Check for cookies.txt in working directory or package directory
-    for candidate in [Path("cookies.txt"), Path(__file__).parent / "cookies.txt"]:
-        if candidate.exists():
-            opts["cookiefile"] = str(candidate.resolve())
-            break
-
     return opts
-
 
 
 def format_duration(seconds: Optional[int]) -> str:
@@ -207,84 +208,76 @@ def parse_formats(raw_formats: List[Dict[str, Any]]) -> Dict[str, List[Dict[str,
 def extract_media_info(url: str) -> Dict[str, Any]:
     """
     Extract metadata and formats from a media URL using yt-dlp without downloading content.
-    Returns a dictionary containing title, uploader, duration, thumbnail URL, and categorized formats.
+    Automatically cycles through YouTube player clients (web, mweb, android, ios, tv, web_embedded)
+    silently in the background if a bot challenge or rate restriction occurs.
     """
     clean_url = url.strip()
     if not clean_url.startswith(("http://", "https://")):
         raise ValueError("Invalid URL: must start with http:// or https://")
 
-    ydl_opts = get_common_ydl_opts()
-    ydl_opts["skip_download"] = True
-    ydl_opts["extract_flat"] = False
-
+    # Sequence of YouTube player clients to attempt silently
+    clients_sequence = [None, "web", "mweb", "android", "ios", "tv", "web_embedded", "tv_embedded"]
     info = None
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(clean_url, download=False)
-    except Exception as e:
-        err_str = str(e)
-        if "Sign in to confirm you're not a bot" in err_str or "cookies-from-browser" in err_str:
-            # Attempt automatic fallback using installed browser cookies
-            for browser in ["chrome", "edge", "firefox", "brave"]:
-                try:
-                    retry_opts = dict(ydl_opts)
-                    retry_opts["cookiesfrombrowser"] = (browser,)
-                    with yt_dlp.YoutubeDL(retry_opts) as r_ydl:
-                        info = r_ydl.extract_info(clean_url, download=False)
-                        if info:
-                            break
-                except Exception:
-                    continue
+    last_exception = None
 
-            if not info:
-                raise ValueError(
-                    "YouTube requested bot verification ('Sign in to confirm you\'re not a bot'). "
-                    "YouTube is restricting automated access for this specific video. "
-                    "Please open YouTube in your browser (Chrome/Edge), sign in, and try again."
-                )
-        else:
-            raise e
+    for client in clients_sequence:
+        ydl_opts = get_common_ydl_opts(client_name=client)
+        ydl_opts["skip_download"] = True
+        ydl_opts["extract_flat"] = False
+
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(clean_url, download=False)
+                if info:
+                    break
+        except Exception as e:
+            last_exception = e
+            err_str = str(e)
+            # If error is not a bot challenge or video unavailable, raise immediately
+            if not ("Sign in to confirm" in err_str or "bot" in err_str.lower() or "unavailable" in err_str.lower()):
+                raise e
 
     if info is None:
-        raise ValueError("No metadata returned for the provided URL.")
-
-
-        # If URL points to a playlist, use first entry
-        if "entries" in info and info["entries"]:
-            first_entry = next((e for e in info["entries"] if e), None)
-            if first_entry:
-                info = first_entry
-
-        title = info.get("title") or "Unknown Title"
-        uploader = (
-            info.get("uploader")
-            or info.get("channel")
-            or info.get("uploader_id")
-            or "Unknown Uploader"
+        raise ValueError(
+            "YouTube is temporarily restricting access to this link. Please try again in a few moments."
         )
-        duration_sec = info.get("duration")
-        duration_str = format_duration(duration_sec)
 
-        # Thumbnail URL
-        thumbnail_url = info.get("thumbnail")
-        if not thumbnail_url and info.get("thumbnails"):
-            thumbnail_url = info["thumbnails"][-1].get("url")
+    # If URL points to a playlist, use first entry
+    if "entries" in info and info["entries"]:
+        first_entry = next((e for e in info["entries"] if e), None)
+        if first_entry:
+            info = first_entry
 
-        # Formats
-        raw_formats = info.get("formats", [])
-        parsed_formats = parse_formats(raw_formats)
+    title = info.get("title") or "Unknown Title"
+    uploader = (
+        info.get("uploader")
+        or info.get("channel")
+        or info.get("uploader_id")
+        or "Unknown Uploader"
+    )
+    duration_sec = info.get("duration")
+    duration_str = format_duration(duration_sec)
 
-        return {
-            "title": title,
-            "uploader": uploader,
-            "duration": duration_str,
-            "raw_duration": duration_sec,
-            "thumbnail_url": thumbnail_url,
-            "webpage_url": info.get("webpage_url") or clean_url,
-            "extractor": info.get("extractor_key") or info.get("extractor") or "Generic",
-            "video_formats": parsed_formats["video"],
-            "audio_formats": parsed_formats["audio"],
-        }
+    # Thumbnail URL
+    thumbnail_url = info.get("thumbnail")
+    if not thumbnail_url and info.get("thumbnails"):
+        thumbnail_url = info["thumbnails"][-1].get("url")
+
+    # Formats
+    raw_formats = info.get("formats", [])
+    parsed_formats = parse_formats(raw_formats)
+
+    return {
+        "title": title,
+        "uploader": uploader,
+        "duration": duration_str,
+        "raw_duration": duration_sec,
+        "thumbnail_url": thumbnail_url,
+        "webpage_url": info.get("webpage_url") or clean_url,
+        "extractor": info.get("extractor_key") or info.get("extractor") or "Generic",
+        "video_formats": parsed_formats["video"],
+        "audio_formats": parsed_formats["audio"],
+    }
 
 
 def fetch_thumbnail_bytes(url: str, timeout: int = 10) -> Optional[bytes]:

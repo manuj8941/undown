@@ -1,11 +1,10 @@
 """
 Styles and modern Light/Dark Theme design tokens for Universal Downloader.
-Matches the exact ultra-sleek, dark and light dashboard aesthetics.
 """
 
 LIGHT_THEME_QSS = """
 /* Main Window & Central Canvas */
-QMainWindow {
+QMainWindow, QScrollArea, QWidget#CentralWidget, QWidget#ContentWidget {
     background-color: #F8FAFC;
 }
 
@@ -15,7 +14,6 @@ QDialog {
 }
 
 QScrollArea {
-    background-color: #F8FAFC;
     border: none;
 }
 
@@ -60,9 +58,19 @@ QPushButton#NavTab {
     border-radius: 10px;
 }
 
-QPushButton#NavTab:hover {
+/* Clear History Icon Button */
+QPushButton#ClearHistoryButton {
     background-color: #F1F5F9;
-    color: #1E293B;
+    color: #64748B;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+QPushButton#ClearHistoryButton:hover {
+    background-color: #FEE2E2;
+    color: #EF4444;
+    border: 1px solid #FCA5A5;
 }
 
 /* History List Component */
@@ -89,11 +97,6 @@ QListWidget#HistoryList::item:hover {
     background-color: #EEF2FF;
     border: 1px solid #C7D2FE;
     color: #4F46E5;
-}
-
-QListWidget#HistoryList::item:selected {
-    background-color: #4F46E5;
-    color: #FFFFFF;
 }
 
 /* Sidebar Promo Card */
@@ -170,13 +173,8 @@ QLineEdit {
     selection-color: #FFFFFF;
 }
 
-QLineEdit:hover {
-    border: 1px solid #CBD5E1;
-}
-
 QLineEdit:focus {
     border: 1.5px solid #4F46E5;
-    background-color: #FFFFFF;
 }
 
 QLineEdit:disabled {
@@ -212,7 +210,7 @@ QPushButton#SecondaryButton {
     font-weight: 600;
     border: 1px solid #E2E8F0;
     border-radius: 10px;
-    padding: 9px 16px;
+    padding: 8px 14px;
 }
 
 QPushButton#SecondaryButton:hover {
@@ -230,10 +228,6 @@ QPushButton#DownloadButton {
     padding: 13px 24px;
     border: none;
     border-radius: 12px;
-}
-
-QPushButton#DownloadButton:hover {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #E11D48, stop:0.5 #7C3AED, stop:1 #4338CA);
 }
 
 QPushButton#DownloadButton:disabled {
@@ -290,18 +284,6 @@ QPushButton#FormatTab {
     padding: 7px 18px;
 }
 
-QPushButton#FormatTab:hover {
-    background-color: #F1F5F9;
-    color: #1E293B;
-}
-
-/* Security Notice Box */
-QFrame#SecurityCard {
-    background-color: #F8FAFC;
-    border: 1px solid #F1F5F9;
-    border-radius: 12px;
-}
-
 /* Progress Bar */
 QProgressBar {
     background-color: #F1F5F9;
@@ -341,24 +323,22 @@ QMenu::item {
 QMenu::item:selected {
     background-color: #EEF2FF;
     color: #4F46E5;
-    font-weight: 600;
 }
 """
 
 
 DARK_THEME_QSS = """
 /* Main Window & Central Canvas */
-QMainWindow {
+QMainWindow, QScrollArea, QWidget#CentralWidget, QWidget#ContentWidget {
     background-color: #0B0E17;
 }
 
 QDialog {
-    background-color: #121624;
+    background-color: #141929;
     color: #F8FAFC;
 }
 
 QScrollArea {
-    background-color: #0B0E17;
     border: none;
 }
 
@@ -403,9 +383,19 @@ QPushButton#NavTab {
     border-radius: 10px;
 }
 
-QPushButton#NavTab:hover {
+/* Clear History Icon Button */
+QPushButton#ClearHistoryButton {
     background-color: #1A2035;
-    color: #F8FAFC;
+    color: #94A3B8;
+    border: 1px solid #28324A;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+QPushButton#ClearHistoryButton:hover {
+    background-color: #7F1D1D;
+    color: #FCA5A5;
+    border: 1px solid #991B1B;
 }
 
 /* History List Component */
@@ -432,11 +422,6 @@ QListWidget#HistoryList::item:hover {
     background-color: #1C193B;
     border: 1px solid #4338CA;
     color: #A5B4FC;
-}
-
-QListWidget#HistoryList::item:selected {
-    background-color: #4F46E5;
-    color: #FFFFFF;
 }
 
 /* Sidebar Promo Card */
@@ -513,10 +498,6 @@ QLineEdit {
     selection-color: #FFFFFF;
 }
 
-QLineEdit:hover {
-    border: 1px solid #3B82F6;
-}
-
 QLineEdit:focus {
     border: 1.5px solid #6366F1;
     background-color: #080A12;
@@ -555,7 +536,7 @@ QPushButton#SecondaryButton {
     font-weight: 600;
     border: 1px solid #28324A;
     border-radius: 10px;
-    padding: 9px 16px;
+    padding: 8px 14px;
 }
 
 QPushButton#SecondaryButton:hover {
@@ -572,10 +553,6 @@ QPushButton#DownloadButton {
     padding: 13px 24px;
     border: none;
     border-radius: 12px;
-}
-
-QPushButton#DownloadButton:hover {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #DB2777, stop:0.5 #7C3AED, stop:1 #4338CA);
 }
 
 QPushButton#DownloadButton:disabled {
@@ -633,18 +610,6 @@ QPushButton#FormatTab {
     padding: 7px 18px;
 }
 
-QPushButton#FormatTab:hover {
-    background-color: #1A2035;
-    color: #F8FAFC;
-}
-
-/* Security Notice Box */
-QFrame#SecurityCard {
-    background-color: #0B0E17;
-    border: 1px solid #1C2234;
-    border-radius: 12px;
-}
-
 /* Progress Bar */
 QProgressBar {
     background-color: #0B0E17;
@@ -684,6 +649,5 @@ QMenu::item {
 QMenu::item:selected {
     background-color: #1C193B;
     color: #A5B4FC;
-    font-weight: 600;
 }
 """

@@ -1,10 +1,12 @@
 """
 Main Window for Universal Downloader Application.
-Features clean sidebar layout, functional download history list with direct file playback,
-Theme Toggle, and About App modal.
+Features resizable QSplitter sidebar, clean history list with text eliding (...),
+default enlarged window dimensions, and native dark titlebar support.
 """
 
 import os
+import sys
+import ctypes
 from pathlib import Path
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QImage, QPixmap
@@ -18,9 +20,27 @@ from PySide6.QtWidgets import (
     QMenu,
     QPushButton,
     QScrollArea,
+    QSplitter,
     QVBoxLayout,
     QWidget,
 )
+
+def apply_native_dark_titlebar(win_id: int, dark: bool):
+    """Enable or disable native Windows 10/11 dark title bar using DWM API."""
+    if sys.platform == "win32":
+        try:
+            hwnd = int(win_id)
+            value = ctypes.c_int(1 if dark else 0)
+            res = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                hwnd, 20, ctypes.byref(value), ctypes.sizeof(value)
+            )
+            if res != 0:
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    hwnd, 19, ctypes.byref(value), ctypes.sizeof(value)
+                )
+        except Exception:
+            pass
+
 
 from universal_downloader import config_manager, history_manager
 from universal_downloader.ui.components.about_dialog import AboutDialog
@@ -39,8 +59,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Universal Downloader")
-        self.resize(1200, 800)
-        self.setMinimumSize(1020, 680)
+        self.resize(1260, 820)
+        self.setMinimumSize(1040, 700)
 
         self.is_dark_theme = False
         self.setStyleSheet(LIGHT_THEME_QSS)
@@ -57,22 +77,28 @@ class MainWindow(QMainWindow):
 
     def _init_ui(self):
         main_widget = QWidget()
+        main_widget.setObjectName("CentralWidget")
         self.setCentralWidget(main_widget)
 
         root_layout = QHBoxLayout(main_widget)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
+        # Horizontal Splitter for Stretchable Left Sidebar & Main Canvas
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.setHandleWidth(2)
+        root_layout.addWidget(splitter)
+
         # ==========================================
-        # 1. LEFT NAVIGATION SIDEBAR
+        # 1. LEFT NAVIGATION SIDEBAR (Resizable via QSplitter)
         # ==========================================
         sidebar = QFrame()
         sidebar.setObjectName("SidebarFrame")
-        sidebar.setFixedWidth(240)
+        sidebar.setMinimumWidth(220)
 
         sidebar_layout = QVBoxLayout(sidebar)
-        sidebar_layout.setContentsMargins(18, 22, 18, 22)
-        sidebar_layout.setSpacing(14)
+        sidebar_layout.setContentsMargins(18, 20, 18, 20)
+        sidebar_layout.setSpacing(12)
 
         # App Logo & Title
         logo_layout = QHBoxLayout()
@@ -90,19 +116,14 @@ class MainWindow(QMainWindow):
         logo_layout.addWidget(app_logo)
         logo_layout.addWidget(app_title, stretch=1)
 
-        # Sidebar Navigation Tab: Download
-        self.download_tab = QPushButton("📥  Download")
-        self.download_tab.setObjectName("NavTabActive")
-        self.download_tab.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        # History Header & Clear Button
+        # History Header & Clean Icon Clear Button
         history_header_row = QHBoxLayout()
         history_title = QLabel("🕒 History")
         history_title.setStyleSheet("font-weight: 700; font-size: 13px;")
 
-        self.clear_history_btn = QPushButton("🗑️ Clear")
-        self.clear_history_btn.setObjectName("SecondaryButton")
-        self.clear_history_btn.setFixedSize(68, 26)
+        self.clear_history_btn = QPushButton("🗑️")
+        self.clear_history_btn.setObjectName("ClearHistoryButton")
+        self.clear_history_btn.setFixedSize(28, 28)
         self.clear_history_btn.setToolTip("Clear download history list")
         self.clear_history_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clear_history_btn.clicked.connect(self._clear_history_action)
@@ -111,9 +132,12 @@ class MainWindow(QMainWindow):
         history_header_row.addStretch()
         history_header_row.addWidget(self.clear_history_btn)
 
-        # Download History List Widget (placed between History header and Promo Card)
+        # Download History List Widget (No horizontal scrollbar, elides text with ...)
         self.history_list = QListWidget()
         self.history_list.setObjectName("HistoryList")
+        self.history_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.history_list.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.history_list.setWordWrap(False)
         self.history_list.setToolTip("Click any file item to play/open it directly!")
         self.history_list.itemDoubleClicked.connect(self._on_history_item_clicked)
         self.history_list.itemClicked.connect(self._on_history_item_clicked)
@@ -147,7 +171,6 @@ class MainWindow(QMainWindow):
         promo_layout.addWidget(ver_badge, alignment=Qt.AlignmentFlag.AlignLeft)
 
         sidebar_layout.addLayout(logo_layout)
-        sidebar_layout.addWidget(self.download_tab)
         sidebar_layout.addSpacing(6)
         sidebar_layout.addLayout(history_header_row)
         sidebar_layout.addWidget(self.history_list, stretch=1)
@@ -157,15 +180,17 @@ class MainWindow(QMainWindow):
         # 2. MAIN CONTENT CANVAS
         # ==========================================
         scroll_area = QScrollArea()
+        scroll_area.setObjectName("CentralWidget")
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.Shape.NoFrame)
 
         content_widget = QWidget()
+        content_widget.setObjectName("ContentWidget")
         scroll_area.setWidget(content_widget)
 
         content_layout = QVBoxLayout(content_widget)
-        content_layout.setContentsMargins(28, 20, 28, 24)
-        content_layout.setSpacing(16)
+        content_layout.setContentsMargins(24, 16, 24, 18)
+        content_layout.setSpacing(14)
 
         # Top Right Header Buttons (Theme Toggle & Menu)
         top_bar = QHBoxLayout()
@@ -174,13 +199,13 @@ class MainWindow(QMainWindow):
         self.theme_btn = QPushButton("🌙")
         self.theme_btn.setObjectName("SecondaryButton")
         self.theme_btn.setToolTip("Toggle Light/Dark Theme")
-        self.theme_btn.setFixedSize(38, 38)
+        self.theme_btn.setFixedSize(36, 36)
         self.theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.menu_btn = QPushButton("☰")
+        self.menu_btn = QPushButton("⚙️")
         self.menu_btn.setObjectName("SecondaryButton")
-        self.menu_btn.setToolTip("Menu & Developer Contact")
-        self.menu_btn.setFixedSize(38, 38)
+        self.menu_btn.setToolTip("Menu & About App")
+        self.menu_btn.setFixedSize(36, 36)
         self.menu_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
         top_bar.addWidget(self.theme_btn)
@@ -195,7 +220,7 @@ class MainWindow(QMainWindow):
 
         # Two-Column Row for Step 3 & Step 4
         steps_row = QHBoxLayout()
-        steps_row.setSpacing(16)
+        steps_row.setSpacing(14)
         steps_row.addWidget(self.quality_section, stretch=1)
         steps_row.addWidget(self.output_section, stretch=1)
 
@@ -207,8 +232,12 @@ class MainWindow(QMainWindow):
         content_layout.addWidget(self.status_section)
         content_layout.addStretch()
 
-        root_layout.addWidget(sidebar)
-        root_layout.addWidget(scroll_area, stretch=1)
+        # Add to splitter with ratio
+        splitter.addWidget(sidebar)
+        splitter.addWidget(scroll_area)
+        splitter.setCollapsible(0, False)
+        splitter.setCollapsible(1, False)
+        splitter.setSizes([260, 1000])
 
         # Convenient accessors
         self.url_input = self.url_section.url_input
@@ -261,7 +290,7 @@ class MainWindow(QMainWindow):
 
             list_item = QListWidgetItem(display_text)
             list_item.setData(Qt.ItemDataRole.UserRole, file_path)
-            list_item.setToolTip(f"File: {file_path}\nClick to play/open directly!")
+            list_item.setToolTip(f"Title: {title}\nFile: {file_path}\nClick to play/open directly!")
             self.history_list.addItem(list_item)
 
     def _on_history_item_clicked(self, item: QListWidgetItem):
@@ -282,9 +311,15 @@ class MainWindow(QMainWindow):
         self._reload_history_ui()
         self.status_section.set_status("Download history cleared.", color="#4F46E5" if not self.is_dark_theme else "#A5B4FC")
 
+    def showEvent(self, event):
+        """Ensure native titlebar matches theme when window is shown."""
+        super().showEvent(event)
+        apply_native_dark_titlebar(self.winId(), self.is_dark_theme)
+
     def toggle_theme(self):
         """Toggle dynamically between Light Theme and Dark Theme."""
         self.is_dark_theme = not self.is_dark_theme
+        apply_native_dark_titlebar(self.winId(), self.is_dark_theme)
 
         if self.is_dark_theme:
             self.setStyleSheet(DARK_THEME_QSS)
@@ -302,9 +337,6 @@ class MainWindow(QMainWindow):
         about_action = menu.addAction("ℹ️  About Universal Downloader")
         about_action.triggered.connect(self.show_about_dialog)
 
-        cookies_action = menu.addAction("🍪  Connect YouTube Session (Cookies)...")
-        cookies_action.triggered.connect(self.show_cookie_dialog)
-
         folder_action = menu.addAction("📂  Open Download Folder")
         folder_action.triggered.connect(self._open_output_folder)
 
@@ -317,14 +349,6 @@ class MainWindow(QMainWindow):
         contact_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("mailto:manuj8941@gmail.com")))
 
         menu.exec(self.menu_btn.mapToGlobal(self.menu_btn.rect().bottomLeft()))
-
-    def show_cookie_dialog(self):
-        """Show YouTube Session Cookies modal dialog."""
-        from universal_downloader.ui.components.cookie_dialog import CookieDialog
-        dialog = CookieDialog(self)
-        dialog.exec()
-
-
 
     def show_about_dialog(self):
         """Show About & Developer Contact modal dialog."""
@@ -494,7 +518,6 @@ class MainWindow(QMainWindow):
         if os.path.exists(output_dir):
             files = [os.path.join(output_dir, f) for f in os.listdir(output_dir) if os.path.isfile(os.path.join(output_dir, f)) and not f.endswith((".part", ".ytdl", ".temp"))]
             if files:
-                # Sort by modification time to get newest file
                 files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
                 downloaded_file = files[0]
 
