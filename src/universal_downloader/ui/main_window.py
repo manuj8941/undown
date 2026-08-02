@@ -396,10 +396,13 @@ class MainWindow(QMainWindow):
         self.info_section.show_loading()
         self.quality_section.reset_display()
 
-        # Stop existing worker if running
+        # Stop existing worker signals safely if running
         if self.analysis_worker and self.analysis_worker.isRunning():
-            self.analysis_worker.terminate()
-            self.analysis_worker.wait()
+            try:
+                self.analysis_worker.analysis_finished.disconnect()
+                self.analysis_worker.analysis_error.disconnect()
+            except Exception:
+                pass
 
         # Launch background AnalysisWorker
         self.analysis_worker = AnalysisWorker(url, self)
@@ -514,7 +517,7 @@ class MainWindow(QMainWindow):
 
         self.status_section.update_progress(percent, speed_str, eta_str, status_msg=status_msg)
 
-    def _on_download_finished(self, output_dir: str):
+    def _on_download_finished(self, output_dir: str, actual_file_path: str = ""):
         """Handle successful download completion."""
         self._unlock_ui()
         self.status_section.progress_bar.setValue(100)
@@ -526,17 +529,19 @@ class MainWindow(QMainWindow):
         title = self.last_download_info.get("title", "Downloaded Video")
         fmt_str = self.last_download_info.get("format_str", "")
 
-        # Find actual downloaded file path in output folder
-        downloaded_file = ""
-        if os.path.exists(output_dir):
-            files = [os.path.join(output_dir, f) for f in os.listdir(output_dir) if os.path.isfile(os.path.join(output_dir, f)) and not f.endswith((".part", ".ytdl", ".temp"))]
-            if files:
-                files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
-                downloaded_file = files[0]
+        # Use actual file path if emitted directly by worker
+        downloaded_file = actual_file_path
+        if not downloaded_file or not os.path.exists(downloaded_file):
+            if os.path.exists(output_dir):
+                files = [os.path.join(output_dir, f) for f in os.listdir(output_dir) if os.path.isfile(os.path.join(output_dir, f)) and not f.endswith((".part", ".ytdl", ".temp"))]
+                if files:
+                    files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
+                    downloaded_file = files[0]
 
         if downloaded_file:
             history_manager.add_history_item(title, downloaded_file, fmt_str)
             self._reload_history_ui()
+
 
     def _on_download_cancelled(self):
         """Handle download cancellation and return to Ready state."""

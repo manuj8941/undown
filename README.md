@@ -1,86 +1,85 @@
-# Universal Downloader
+# Universal Downloader (undown)
 
-A modern, clean, modular Windows desktop application for downloading media files built with Python 3.12+ and PySide6 (Qt 6).
+A modern, high-performance, modular Windows desktop application for downloading videos and audio from YouTube and 1000+ websites. Built with **Python 3.12+**, **PySide6 (Qt 6)**, and **yt-dlp**.
 
 ---
 
-## 🏗️ 1. Project Structure
+## 🌟 Key Features
+
+- **🎨 Modern 2-Column Dashboard**: Sleek 4-step workflow layout with balanced grid, vibrant card containers, and dynamic Light/Dark theme switching.
+- **🌙 Native Windows Dark Titlebar**: Dynamic integration with Windows DWM API (`DwmSetWindowAttribute`) to sync native OS window title bar with Light/Dark themes.
+- **🕒 Interactive Download History**: Built-in history list in resizable sidebar with 1-click direct file playback, text truncation (`...`), tooltips, and a 1-click `🗑️ Clear` button.
+- **⚡ Asynchronous & Non-Blocking**: High-performance metadata extraction and media downloading powered by `QThread` workers to keep the UI responsive at all times.
+- **🎬 FFmpeg Video & Audio Merging**: Automatic high-quality DASH video and audio stream merging with auto-configured FFmpeg binaries.
+- **🤖 Automated Anti-Bot Client Fallbacks**: Automatically cycles through YouTube player clients (`web`, `mweb`, `android`, `ios`, `tv`, `web_embedded`) in the background to bypass rate restrictions silently.
+- **📁 Portable AppData Persistence**: Stores `config.json` and `history.json` safely in `%LOCALAPPDATA%\UniversalDownloader\` for EXE compilation compatibility.
+- **📐 Resizable Sidebar**: Drag and adjust sidebar width dynamically with `QSplitter`.
+
+---
+
+## 🏗️ Project Structure
 
 ```text
-universal-downloader/
+undown/
 ├── src/
 │   └── universal_downloader/
-│       ├── __init__.py                # Package initialization and version definition
-│       ├── main.py                    # Entry point (QApplication & Window launcher)
+│       ├── __init__.py                # Package version definition
+│       ├── main.py                    # Entry point & QApplication launcher
+│       ├── config_manager.py          # AppData configuration persistence (config.json)
+│       ├── history_manager.py         # Download history manager (history.json)
+│       ├── extractor.py               # yt-dlp metadata extraction & binary setup
+│       ├── workers.py                 # Asynchronous QThread workers (AnalysisWorker & DownloadWorker)
+│       ├── bin/                       # Portable binaries (ffmpeg.exe, quickjs.exe)
 │       └── ui/
-│           ├── __init__.py
-│           ├── main_window.py         # Main Window container (1000x700 QMainWindow)
-│           ├── styles.py              # Dark QSS theme & design tokens
-│           └── components/            # Modular UI component widgets
-│               ├── __init__.py
-│               ├── url_section.py     # URL input textbox & Analyze button
-│               ├── info_section.py    # Thumbnail & Video metadata placeholders
-│               ├── quality_section.py # Quality & Format dropdown placeholder
-│               ├── output_section.py  # Output path, Browse button, & Download button (disabled)
-│               └── status_section.py  # Progress bar (0%) & Status label ("Ready")
-├── pyproject.toml                     # Modern Python project metadata & build setup
-├── requirements.txt                   # Dependency declaration (PySide6)
-└── README.md                          # Documentation and roadmap
+│           ├── main_window.py         # Main Window container with QSplitter & DWM titlebar
+│           ├── styles.py              # Light QSS & Dark QSS design tokens
+│           └── components/            # Isolated UI card components
+│               ├── url_section.py     # Step 1: URL input & Analyze button
+│               ├── info_section.py    # Step 2: Thumbnail & Video metadata preview
+│               ├── quality_section.py # Step 3: Video/Audio format selection tabs & dropdown
+│               ├── output_section.py  # Step 4: Output folder picker, disk space, & Download trigger
+│               ├── status_section.py  # Progress bar, speed/ETA indicators, & status label
+│               └── about_dialog.py    # About modal & Developer contact dialog
+├── pyproject.toml                     # Python package metadata & build configuration
+├── requirements.txt                   # Dependency list (PySide6, yt-dlp, imageio-ffmpeg)
+└── README.md                          # Documentation
 ```
 
 ---
 
-## 🎨 2. GUI Framework Choice: PySide6 (Qt 6 for Python)
-
-**PySide6** was selected for Universal Downloader for the following key architectural advantages:
-
-1. **Native Desktop Windows Look & Feel**: PySide6 uses Qt 6's native rendering engine for high-DPI Windows displays, native window chrome, and fast widget layout rendering.
-2. **Modular Architecture**: Qt's component layout system (`QVBoxLayout`, `QHBoxLayout`, `QFrame`) allows isolated UI sections to be updated independently without window redesigns.
-3. **No Web/Electron Overhead**: Runs directly as a lightweight native C++/Python process with minimal memory footprint and zero browser runtime overhead.
-4. **Nuitka Binary Compilation**: PySide6 has first-class Nuitka compilation support via Nuitka's built-in `--enable-plugin=pyside6` plugin, enabling compilation into standalone, portable Windows EXEs.
-
----
-
-## 🚀 3. How to Run the Application
+## 🚀 Quick Start
 
 ### Prerequisites
-- Windows OS
-- Python 3.12 or newer
+- Windows 10 / 11
+- Python 3.12+
 
-### Quick Start (Virtual Environment)
+### Running Locally
 
-1. **Activate the Virtual Environment** (in PowerShell):
+1. **Activate Virtual Environment** (in PowerShell):
    ```powershell
    .\venv\Scripts\Activate.ps1
    ```
 
-2. **Run the Application Shell**:
+2. **Run the Application**:
    ```powershell
    python -m universal_downloader.main
    ```
-   *Alternatively, using explicit virtualenv interpreter:*
+   *Or using explicit virtualenv python:*
    ```powershell
    .\venv\Scripts\python.exe -m universal_downloader.main
    ```
 
-3. **Install Package in Editable Mode** (Optional):
-   ```powershell
-   pip install -e .
-   universal-downloader
-   ```
+---
+
+## 👤 Developer & Contact
+
+- **Developer**: Manuj
+- **Email**: [manuj8941@gmail.com](mailto:manuj8941@gmail.com)
+- **GitHub Repository**: [https://github.com/manuj8941/undown](https://github.com/manuj8941/undown)
+
+> *"I enjoy building software that solves problems without creating new ones."* — **Manuj**
 
 ---
 
-## 🎯 4. Phase 2 Roadmap & Next Steps
-
-In **Phase 2**, the core media extraction engine and metadata parsing will be integrated into the application shell:
-
-1. **yt-dlp Core Integration**:
-   - Integration of `yt-dlp` backend module as an asynchronous background worker (using Qt `QThread` / `QRunnable` to prevent UI freezing).
-2. **URL Analysis & Metadata Extraction**:
-   - Enable the **Analyze** button to fetch real video metadata upon entering a URL.
-   - Populating video title, duration, author, and fetching cover thumbnail images into the `InfoSection`.
-3. **Format & Quality Resolution**:
-   - Populating the `QualitySection` dropdown with actual available formats (e.g. 1080p, 720p, MP3 Audio, etc.).
-4. **Interactive UI State Updates**:
-   - Dynamically enable the **Download** button once valid URL metadata is extracted.
+## 📄 License
+This project is open source and available under the MIT License.

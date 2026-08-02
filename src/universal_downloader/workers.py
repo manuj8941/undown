@@ -99,7 +99,7 @@ class DownloadWorker(QThread):
 
     # Signals
     download_progress = Signal(dict)   # {"percent": float, "speed_str": str, "eta_str": str, "status_msg": str}
-    download_finished = Signal(str)    # output_file_path or success_msg
+    download_finished = Signal(str, str) # (output_dir, actual_file_path)
     download_cancelled = Signal()      # Emitted on user cancellation
     download_error = Signal(str)       # error_message
 
@@ -109,6 +109,7 @@ class DownloadWorker(QThread):
         self.format_data = format_data
         self.output_dir = output_dir.strip()
         self._is_cancelled = False
+        self._downloaded_file_path = ""
 
     def cancel(self):
         """Signal worker to cancel current download safely."""
@@ -120,6 +121,9 @@ class DownloadWorker(QThread):
             raise DownloadCancelledException("Download cancelled by user.")
 
         status = d.get("status")
+        fn = d.get("filename") or d.get("filepath")
+        if fn and not fn.endswith((".part", ".ytdl", ".temp")):
+            self._downloaded_file_path = fn
 
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
@@ -163,6 +167,10 @@ class DownloadWorker(QThread):
             raise DownloadCancelledException("Download cancelled by user.")
 
         status = d.get("status")
+        fn = d.get("filepath") or d.get("filename")
+        if fn and not fn.endswith((".part", ".ytdl", ".temp")):
+            self._downloaded_file_path = fn
+
         if status == "started":
             self.download_progress.emit({
                 "percent": 99.0,
@@ -203,9 +211,9 @@ class DownloadWorker(QThread):
         fmt_type = self.format_data.get("type", "video")
         needs_audio = self.format_data.get("needs_audio_merge", True)
 
-        # Select format specification for yt-dlp
+        # Select format specification with bestaudio fallback for DASH video streams
         if fmt_type == "video" and needs_audio and format_id:
-            format_spec = f"{format_id}+bestaudio/{format_id}"
+            format_spec = f"{format_id}+bestaudio/bestaudio*/best"
         elif format_id:
             format_spec = format_id
         else:
@@ -224,20 +232,25 @@ class DownloadWorker(QThread):
             self.download_error.emit("FFmpeg is missing. FFmpeg is required to merge high quality video and audio streams.")
             return
 
-
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([self.url])
+                info_dict = ydl.extract_info(self.url, download=True)
+                if info_dict and not self._downloaded_file_path:
+                    try:
+                        self._downloaded_file_path = ydl.prepare_filename(info_dict)
+                    except Exception:
+                        pass
 
             if self._is_cancelled:
                 self._cleanup_partial_files()
                 self.download_cancelled.emit()
             else:
-                self.download_finished.emit(self.output_dir)
+                self.download_finished.emit(self.output_dir, self._downloaded_file_path)
 
         except DownloadCancelledException:
             self._cleanup_partial_files()
             self.download_cancelled.emit()
+
 
         except Exception as e:
             if self._is_cancelled:

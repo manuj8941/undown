@@ -1,14 +1,26 @@
 """
 Configuration Manager for Universal Downloader.
-Handles loading and persisting app configuration to config.json.
+Handles loading and persisting app configuration to AppData Local directory.
 """
 
 import json
 import os
 from pathlib import Path
 
-# Default config file path in project root or execution directory
-CONFIG_FILE_PATH = Path("config.json")
+
+def get_app_data_dir() -> Path:
+    """Return user AppData Local directory for UniversalDownloader."""
+    local_appdata = os.environ.get("LOCALAPPDATA")
+    if local_appdata:
+        app_dir = Path(local_appdata) / "UniversalDownloader"
+    else:
+        app_dir = Path.home() / ".undown"
+
+    app_dir.mkdir(parents=True, exist_ok=True)
+    return app_dir
+
+
+CONFIG_FILE_PATH = get_app_data_dir() / "config.json"
 
 
 def get_default_output_folder() -> str:
@@ -19,22 +31,27 @@ def get_default_output_folder() -> str:
 
 def load_config() -> dict:
     """Load configuration from config.json. Returns default dict if missing/invalid."""
-    if not CONFIG_FILE_PATH.exists():
+    # Check AppData path first, fallback to current dir
+    target_path = CONFIG_FILE_PATH
+    if not target_path.exists() and Path("config.json").exists():
+        target_path = Path("config.json")
+
+    if not target_path.exists():
         return {}
 
     try:
-        with open(CONFIG_FILE_PATH, "r", encoding="utf-8") as f:
+        with open(target_path, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict):
                 return data
     except Exception as e:
-        print(f"Warning: Failed to read {CONFIG_FILE_PATH}: {e}")
+        print(f"Warning: Failed to read {target_path}: {e}")
 
     return {}
 
 
 def save_config(config_data: dict) -> bool:
-    """Save configuration dictionary to config.json."""
+    """Save configuration dictionary to config.json in AppData."""
     try:
         with open(CONFIG_FILE_PATH, "w", encoding="utf-8") as f:
             json.dump(config_data, f, indent=4)

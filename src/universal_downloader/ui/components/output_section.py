@@ -73,14 +73,16 @@ class OutputSection(QFrame):
         info_layout.setSpacing(6)
 
         info_title = QLabel("⚡ High-Speed Extraction Active")
-        info_title.setStyleSheet("font-weight: 700; font-size: 12.5px; color: #4F46E5;")
+        info_title.setObjectName("InfoCardTitle")
+        info_title.setStyleSheet("font-weight: 700; font-size: 12.5px;")
 
         info_sub = QLabel(
             "• Direct multi-threaded stream merger<br>"
             "• Automatic FFmpeg audio + video muxing<br>"
             "• Ultra-fast 1080p / 4K Ultra HD output"
         )
-        info_sub.setStyleSheet("color: #64748B; font-size: 11.5px; line-height: 1.4;")
+        info_sub.setObjectName("InfoCardSub")
+        info_sub.setStyleSheet("font-size: 11.5px; line-height: 1.4;")
 
         info_layout.addWidget(info_title)
         info_layout.addWidget(info_sub)
@@ -102,8 +104,10 @@ class OutputSection(QFrame):
         shield_icon.setStyleSheet("font-size: 16px;")
 
         notice_text = QLabel("100% Secure & Private. Downloads are saved directly to your local drive.")
-        notice_text.setStyleSheet("color: #64748B; font-size: 11.5px; font-weight: 500;")
+        notice_text.setObjectName("NoticeText")
+        notice_text.setStyleSheet("font-size: 11.5px; font-weight: 500;")
         notice_text.setWordWrap(True)
+
 
         notice_layout.addWidget(shield_icon)
         notice_layout.addWidget(notice_text, stretch=1)

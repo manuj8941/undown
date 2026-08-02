@@ -37,27 +37,6 @@ QLabel#AppLogoTitle {
     color: #0F172A;
 }
 
-/* Sidebar Navigation Items */
-QPushButton#NavTabActive {
-    background-color: #EEF2FF;
-    color: #4F46E5;
-    font-weight: 700;
-    text-align: left;
-    padding: 10px 16px;
-    border: none;
-    border-radius: 10px;
-}
-
-QPushButton#NavTab {
-    background-color: transparent;
-    color: #64748B;
-    font-weight: 600;
-    text-align: left;
-    padding: 10px 16px;
-    border: none;
-    border-radius: 10px;
-}
-
 /* Clear History Icon Button */
 QPushButton#ClearHistoryButton {
     background-color: #F1F5F9;
@@ -138,6 +117,19 @@ QFrame#InnerBox {
     background-color: #F8FAFC;
     border: 1px solid #F1F5F9;
     border-radius: 12px;
+}
+
+/* Dynamic Card Labels */
+QLabel#InfoCardTitle {
+    color: #4F46E5;
+}
+
+QLabel#InfoCardSub {
+    color: #64748B;
+}
+
+QLabel#NoticeText {
+    color: #64748B;
 }
 
 /* Step Badge Number Circle */
@@ -362,27 +354,6 @@ QLabel#AppLogoTitle {
     color: #F8FAFC;
 }
 
-/* Sidebar Navigation Items */
-QPushButton#NavTabActive {
-    background-color: #1C193B;
-    color: #A5B4FC;
-    font-weight: 700;
-    text-align: left;
-    padding: 10px 16px;
-    border: none;
-    border-radius: 10px;
-}
-
-QPushButton#NavTab {
-    background-color: transparent;
-    color: #94A3B8;
-    font-weight: 600;
-    text-align: left;
-    padding: 10px 16px;
-    border: none;
-    border-radius: 10px;
-}
-
 /* Clear History Icon Button */
 QPushButton#ClearHistoryButton {
     background-color: #1A2035;
@@ -463,6 +434,19 @@ QFrame#InnerBox {
     background-color: #0B0E17;
     border: 1px solid #1C2234;
     border-radius: 12px;
+}
+
+/* Dynamic Card Labels */
+QLabel#InfoCardTitle {
+    color: #A5B4FC;
+}
+
+QLabel#InfoCardSub {
+    color: #94A3B8;
+}
+
+QLabel#NoticeText {
+    color: #94A3B8;
 }
 
 /* Step Badge Number Circle */
