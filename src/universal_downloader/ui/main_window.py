@@ -1,32 +1,36 @@
 """
 Main Window for Universal Downloader Application.
-Implements the exact ultra-sleek, modern dashboard UI matching the reference design layout.
+Implements modern Light/Dark Theme toggle and About/Developer Contact dialog.
 """
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage, QPixmap
+import os
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QImage, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMenu,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
+from universal_downloader import config_manager
+from universal_downloader.ui.components.about_dialog import AboutDialog
 from universal_downloader.ui.components.info_section import InfoSection
 from universal_downloader.ui.components.output_section import OutputSection
 from universal_downloader.ui.components.quality_section import QualitySection
 from universal_downloader.ui.components.status_section import StatusSection
 from universal_downloader.ui.components.url_section import URLSection
-from universal_downloader.ui.styles import LIGHT_THEME_QSS
+from universal_downloader.ui.styles import DARK_THEME_QSS, LIGHT_THEME_QSS
 from universal_downloader.workers import AnalysisWorker, DownloadWorker
 
 
 class MainWindow(QMainWindow):
-    """Main Application Window for Universal Downloader matching dashboard reference layout."""
+    """Main Application Window for Universal Downloader."""
 
     def __init__(self):
         super().__init__()
@@ -34,7 +38,7 @@ class MainWindow(QMainWindow):
         self.resize(1180, 780)
         self.setMinimumSize(1020, 680)
 
-        # Apply Light Theme stylesheet
+        self.is_dark_theme = False
         self.setStyleSheet(LIGHT_THEME_QSS)
 
         self.analysis_worker = None
@@ -54,7 +58,7 @@ class MainWindow(QMainWindow):
         root_layout.setSpacing(0)
 
         # ==========================================
-        # 1. LEFT NAVIGATION SIDEBAR (Width ~220px)
+        # 1. LEFT NAVIGATION SIDEBAR
         # ==========================================
         sidebar = QFrame()
         sidebar.setObjectName("SidebarFrame")
@@ -81,25 +85,28 @@ class MainWindow(QMainWindow):
         logo_layout.addWidget(app_title, stretch=1)
 
         # Sidebar Navigation Tabs
-        download_tab = QPushButton("📥  Download")
-        download_tab.setObjectName("NavTabActive")
-        download_tab.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.download_tab = QPushButton("📥  Download")
+        self.download_tab.setObjectName("NavTabActive")
+        self.download_tab.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        history_tab = QPushButton("🕒  History")
-        history_tab.setObjectName("NavTab")
+        self.history_tab = QPushButton("🕒  History")
+        self.history_tab.setObjectName("NavTab")
+        self.history_tab.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        playlists_tab = QPushButton("📑  Playlists")
-        playlists_tab.setObjectName("NavTab")
+        self.playlists_tab = QPushButton("📑  Playlists")
+        self.playlists_tab.setObjectName("NavTab")
+        self.playlists_tab.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        settings_tab = QPushButton("⚙️  Settings")
-        settings_tab.setObjectName("NavTab")
+        self.settings_tab = QPushButton("⚙️  Settings")
+        self.settings_tab.setObjectName("NavTab")
+        self.settings_tab.setCursor(Qt.CursorShape.PointingHandCursor)
 
         sidebar_layout.addLayout(logo_layout)
         sidebar_layout.addSpacing(16)
-        sidebar_layout.addWidget(download_tab)
-        sidebar_layout.addWidget(history_tab)
-        sidebar_layout.addWidget(playlists_tab)
-        sidebar_layout.addWidget(settings_tab)
+        sidebar_layout.addWidget(self.download_tab)
+        sidebar_layout.addWidget(self.history_tab)
+        sidebar_layout.addWidget(self.playlists_tab)
+        sidebar_layout.addWidget(self.settings_tab)
         sidebar_layout.addStretch()
 
         # Bottom Promo Card
@@ -133,7 +140,7 @@ class MainWindow(QMainWindow):
         sidebar_layout.addWidget(promo_card)
 
         # ==========================================
-        # 2. MAIN CONTENT CANVAS (Right Column)
+        # 2. MAIN CONTENT CANVAS
         # ==========================================
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
@@ -146,20 +153,24 @@ class MainWindow(QMainWindow):
         content_layout.setContentsMargins(28, 20, 28, 24)
         content_layout.setSpacing(16)
 
-        # Top Right Controls Row (Theme Toggle & Menu Icons)
+        # Top Right Header Buttons (Theme Toggle & Menu)
         top_bar = QHBoxLayout()
         top_bar.addStretch()
 
-        theme_btn = QPushButton("☀️")
-        theme_btn.setObjectName("SecondaryButton")
-        theme_btn.setFixedSize(36, 36)
+        self.theme_btn = QPushButton("🌙")
+        self.theme_btn.setObjectName("SecondaryButton")
+        self.theme_btn.setToolTip("Toggle Light/Dark Theme")
+        self.theme_btn.setFixedSize(38, 38)
+        self.theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        menu_btn = QPushButton("☰")
-        menu_btn.setObjectName("SecondaryButton")
-        menu_btn.setFixedSize(36, 36)
+        self.menu_btn = QPushButton("☰")
+        self.menu_btn.setObjectName("SecondaryButton")
+        self.menu_btn.setToolTip("Menu & Developer Contact")
+        self.menu_btn.setFixedSize(38, 38)
+        self.menu_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        top_bar.addWidget(theme_btn)
-        top_bar.addWidget(menu_btn)
+        top_bar.addWidget(self.theme_btn)
+        top_bar.addWidget(self.menu_btn)
 
         # Component Cards
         self.url_section = URLSection()          # Step 1
@@ -202,12 +213,65 @@ class MainWindow(QMainWindow):
         self.analyze_button.clicked.connect(self.start_analysis)
         self.url_input.returnPressed.connect(self.start_analysis)
 
+        # Header action buttons
+        self.theme_btn.clicked.connect(self.toggle_theme)
+        self.menu_btn.clicked.connect(self.show_app_menu)
+
+        # Sidebar tabs
+        self.settings_tab.clicked.connect(self.show_about_dialog)
+        self.history_tab.clicked.connect(lambda: self.status_section.set_status("History feature active in current download session.", color="#4F46E5"))
+        self.playlists_tab.clicked.connect(lambda: self.status_section.set_status("Playlist batch URL extraction active.", color="#4F46E5"))
+
         # Format selection signals
         self.quality_section.format_selected.connect(self._on_format_selected)
         self.quality_section.format_cleared.connect(self._on_format_cleared)
 
         # Download / Cancel button action handler
         self.download_button.clicked.connect(self._on_download_button_clicked)
+
+    def toggle_theme(self):
+        """Toggle dynamically between Light Theme and Dark Theme."""
+        self.is_dark_theme = not self.is_dark_theme
+
+        if self.is_dark_theme:
+            self.setStyleSheet(DARK_THEME_QSS)
+            self.theme_btn.setText("☀️")
+            self.status_section.set_status("Dark Theme active.", color="#38BDF8")
+        else:
+            self.setStyleSheet(LIGHT_THEME_QSS)
+            self.theme_btn.setText("🌙")
+            self.status_section.set_status("Light Theme active.", color="#4F46E5")
+
+    def show_app_menu(self):
+        """Display popup menu for header menu button."""
+        menu = QMenu(self)
+
+        about_action = menu.addAction("ℹ️  About Universal Downloader")
+        about_action.triggered.connect(self.show_about_dialog)
+
+        folder_action = menu.addAction("📂  Open Download Folder")
+        folder_action.triggered.connect(self._open_output_folder)
+
+        github_action = menu.addAction("🌐  Visit GitHub Repository")
+        github_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://github.com/manuj8941/undown")))
+
+        menu.addSeparator()
+
+        contact_action = menu.addAction("✉️  Contact Developer (manuj8941@gmail.com)")
+        contact_action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("mailto:manuj8941@gmail.com")))
+
+        menu.exec(self.menu_btn.mapToGlobal(self.menu_btn.rect().bottomLeft()))
+
+    def show_about_dialog(self):
+        """Show About & Developer Contact modal dialog."""
+        dialog = AboutDialog(self)
+        dialog.exec()
+
+    def _open_output_folder(self):
+        """Open currently configured output directory in File Explorer."""
+        folder = config_manager.get_output_folder()
+        if os.path.exists(folder):
+            os.startfile(folder)
 
     def start_analysis(self):
         """Trigger background yt-dlp metadata extraction with loading indicators."""
