@@ -1,17 +1,14 @@
 """
-Background Worker Threads for Universal Downloader.
-Ensures non-blocking GUI operations, cancellation handling, FFmpeg integration,
-and real-time progress updates.
+Background Worker Threads for HyperFetch.
+Includes AnalysisWorker and DownloadWorker for async yt-dlp metadata extraction and media downloading.
 """
 
 import os
-import re
-import shutil
 from pathlib import Path
 from typing import Any, Dict
 from PySide6.QtCore import QThread, Signal
-import yt_dlp
-from universal_downloader import extractor
+
+from hyperfetch import extractor
 
 
 class DownloadCancelledException(Exception):
@@ -19,57 +16,45 @@ class DownloadCancelledException(Exception):
     pass
 
 
-def _setup_bin_path():
-    """Ensure bundled bin directory containing quickjs.exe is registered in PATH."""
-    bin_dir = str((Path(__file__).parent / "bin").resolve())
-    if bin_dir not in os.environ.get("PATH", ""):
-        os.environ["PATH"] = bin_dir + os.pathsep + os.environ.get("PATH", "")
-
-
-_setup_bin_path()
-
-
-def clean_error_text(raw_error: str) -> str:
-    """Strip ANSI escape sequences, control characters, and ERROR prefixes from text."""
-    if not raw_error:
+def clean_error_text(raw_text: str) -> str:
+    """Clean raw exception text by stripping out verbose traceback lines and file paths."""
+    if not raw_text:
         return "Unknown error"
-    cleaned = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", raw_error)
-    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", cleaned)
-    cleaned = cleaned.replace("ERROR: ", "").strip()
-    return cleaned.split("\n")[0]
+
+    lines = [line.strip() for line in str(raw_text).splitlines() if line.strip()]
+    if not lines:
+        return "Unknown error"
+
+    last_line = lines[-1]
+
+    # Strip prefixes like ERROR: or ExtractorError:
+    for prefix in ["ERROR:", "yt_dlp.utils.DownloadError:", "yt_dlp.utils.ExtractorError:", "ExtractorError:"]:
+        if last_line.startswith(prefix):
+            last_line = last_line[len(prefix):].strip()
+
+    return last_line or "An error occurred during extraction."
 
 
 class AnalysisWorker(QThread):
     """
-    Background worker thread to extract metadata using yt-dlp
-    and download thumbnail image bytes asynchronously.
+    Background worker thread to execute yt-dlp metadata analysis.
+    Fetches title, uploader, duration, thumbnail bytes, and format options asynchronously.
     """
 
     # Signals
-    analysis_finished = Signal(dict, bytes)  # (metadata_dict, thumbnail_bytes)
-    analysis_error = Signal(str)             # (error_message)
+    analysis_finished = Signal(dict, bytes)  # (metadata_dict, raw_thumbnail_bytes)
+    analysis_error = Signal(str)             # human-friendly error message
 
     def __init__(self, url: str, parent=None):
         super().__init__(parent)
         self.url = url.strip()
 
     def run(self):
-        """Execute extraction in background thread."""
-        if not self.url:
-            self.analysis_error.emit("Please enter a valid URL.")
-            return
-
+        """Execute metadata extraction in background thread."""
         try:
-            # 1. Extract metadata via yt-dlp
             metadata = extractor.extract_media_info(self.url)
-
-            # 2. Fetch thumbnail bytes if thumbnail URL is available
-            thumb_bytes = b""
             thumb_url = metadata.get("thumbnail_url")
-            if thumb_url:
-                fetched = extractor.fetch_thumbnail_bytes(thumb_url)
-                if fetched:
-                    thumb_bytes = fetched
+            thumb_bytes = extractor.fetch_thumbnail_bytes(thumb_url) if thumb_url else b""
 
             self.analysis_finished.emit(metadata, thumb_bytes)
 
@@ -87,8 +72,6 @@ class AnalysisWorker(QThread):
                 user_friendly = f"Failed to extract info: {clean_error_text(err_msg)}"
 
             self.analysis_error.emit(user_friendly)
-
-
 
 
 class DownloadWorker(QThread):
@@ -251,11 +234,9 @@ class DownloadWorker(QThread):
             self._cleanup_partial_files()
             self.download_cancelled.emit()
 
-
         except Exception as e:
             if self._is_cancelled:
                 self._cleanup_partial_files()
                 self.download_cancelled.emit()
             else:
-                cleaned_msg = clean_error_text(str(e))
-                self.download_error.emit(cleaned_msg)
+                self.download_error.emit(clean_error_text(str(e)))

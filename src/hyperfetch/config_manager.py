@@ -1,5 +1,5 @@
 """
-Configuration Manager for Universal Downloader.
+Configuration Manager for HyperFetch.
 Handles loading and persisting app configuration to AppData Local directory.
 """
 
@@ -9,12 +9,12 @@ from pathlib import Path
 
 
 def get_app_data_dir() -> Path:
-    """Return user AppData Local directory for UniversalDownloader."""
+    """Return user AppData Local directory for HyperFetch."""
     local_appdata = os.environ.get("LOCALAPPDATA")
     if local_appdata:
-        app_dir = Path(local_appdata) / "UniversalDownloader"
+        app_dir = Path(local_appdata) / "HyperFetch"
     else:
-        app_dir = Path.home() / ".undown"
+        app_dir = Path.home() / ".hyperfetch"
 
     app_dir.mkdir(parents=True, exist_ok=True)
     return app_dir
@@ -31,7 +31,6 @@ def get_default_output_folder() -> str:
 
 def load_config() -> dict:
     """Load configuration from config.json. Returns default dict if missing/invalid."""
-    # Check AppData path first, fallback to current dir
     target_path = CONFIG_FILE_PATH
     if not target_path.exists() and Path("config.json").exists():
         target_path = Path("config.json")

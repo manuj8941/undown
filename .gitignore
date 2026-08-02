@@ -10,10 +10,13 @@ build/
 .eggs/
 
 # Bundled Binaries (Auto-downloaded on first launch)
-src/universal_downloader/bin/*.exe
+src/hyperfetch/bin/*.exe
 
 # Application configuration & user data
 config.json
+history.json
+src/hyperfetch/history.json
+src/hyperfetch/history_manager.py.bak
 
 # Temporary & scratch test files
 scratch/

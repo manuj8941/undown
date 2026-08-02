@@ -8,7 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
-from universal_downloader import config_manager
+from hyperfetch import config_manager
 
 
 class OutputSection(QFrame):
@@ -107,7 +107,6 @@ class OutputSection(QFrame):
         notice_text.setObjectName("NoticeText")
         notice_text.setStyleSheet("font-size: 11.5px; font-weight: 500;")
         notice_text.setWordWrap(True)
-
 
         notice_layout.addWidget(shield_icon)
         notice_layout.addWidget(notice_text, stretch=1)

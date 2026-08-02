@@ -1,4 +1,4 @@
-# Universal Downloader (undown)
+# HyperFetch
 
 A modern, high-performance, modular Windows desktop application for downloading videos and audio from YouTube and 1000+ websites. Built with **Python 3.12+**, **PySide6 (Qt 6)**, and **yt-dlp**.
 
@@ -12,7 +12,7 @@ A modern, high-performance, modular Windows desktop application for downloading 
 - **⚡ Asynchronous & Non-Blocking**: High-performance metadata extraction and media downloading powered by `QThread` workers to keep the UI responsive at all times.
 - **🎬 FFmpeg Video & Audio Merging**: Automatic high-quality DASH video and audio stream merging with auto-configured FFmpeg binaries.
 - **🤖 Automated Anti-Bot Client Fallbacks**: Automatically cycles through YouTube player clients (`web`, `mweb`, `android`, `ios`, `tv`, `web_embedded`) in the background to bypass rate restrictions silently.
-- **📁 Portable AppData Persistence**: Stores `config.json` and `history.json` safely in `%LOCALAPPDATA%\UniversalDownloader\` for EXE compilation compatibility.
+- **📁 Portable AppData Persistence**: Stores `config.json` and `history.json` safely in `%LOCALAPPDATA%\HyperFetch\` for EXE compilation compatibility.
 - **📐 Resizable Sidebar**: Drag and adjust sidebar width dynamically with `QSplitter`.
 
 ---
@@ -20,9 +20,9 @@ A modern, high-performance, modular Windows desktop application for downloading 
 ## 🏗️ Project Structure
 
 ```text
-undown/
+hyperfetch/
 ├── src/
-│   └── universal_downloader/
+│   └── hyperfetch/
 │       ├── __init__.py                # Package version definition
 │       ├── main.py                    # Entry point & QApplication launcher
 │       ├── config_manager.py          # AppData configuration persistence (config.json)
@@ -62,11 +62,11 @@ undown/
 
 2. **Run the Application**:
    ```powershell
-   python -m universal_downloader.main
+   python -m hyperfetch.main
    ```
    *Or using explicit virtualenv python:*
    ```powershell
-   .\venv\Scripts\python.exe -m universal_downloader.main
+   .\venv\Scripts\python.exe -m hyperfetch.main
    ```
 
 ---

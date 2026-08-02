@@ -1,12 +1,12 @@
 """
-Download History Manager for Universal Downloader.
+Download History Manager for HyperFetch.
 Manages loading, saving, adding, and clearing history entries in AppData Local directory.
 """
 
 import json
 from pathlib import Path
 from typing import Any, Dict, List
-from universal_downloader.config_manager import get_app_data_dir
+from hyperfetch.config_manager import get_app_data_dir
 
 HISTORY_FILE_PATH = get_app_data_dir() / "history.json"
 MAX_HISTORY_ITEMS = 50

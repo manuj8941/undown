@@ -78,15 +78,20 @@ def get_common_ydl_opts(client_name: Optional[str] = None) -> Dict[str, Any]:
             }
         }
 
+    package_bin = (Path(__file__).parent / "bin").resolve()
+
     # Register QuickJS if available
-    qjs_bin = shutil.which("quickjs")
+    qjs_target = package_bin / "quickjs.exe"
+    qjs_bin = str(qjs_target) if qjs_target.exists() else shutil.which("quickjs")
     if qjs_bin:
         opts["js_runtimes"] = {"quickjs": {"path": qjs_bin}}
 
     # Register FFmpeg location
-    ffmpeg_bin = shutil.which("ffmpeg")
+    ffmpeg_target = package_bin / "ffmpeg.exe"
+    ffmpeg_bin = str(ffmpeg_target) if ffmpeg_target.exists() else shutil.which("ffmpeg")
     if ffmpeg_bin:
         opts["ffmpeg_location"] = str(Path(ffmpeg_bin).parent)
+
 
     return opts
 

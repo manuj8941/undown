@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
-from universal_downloader import config_manager
+from hyperfetch import config_manager
 
 
 class AboutDialog(QDialog):
@@ -15,16 +15,15 @@ class AboutDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("About Universal Downloader")
+        self.setWindowTitle("About HyperFetch")
         self.setFixedSize(500, 390)
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.WindowCloseButtonHint)
 
         if parent:
             self.setStyleSheet(parent.styleSheet())
             if hasattr(parent, "is_dark_theme") and parent.is_dark_theme:
-                from universal_downloader.ui.main_window import apply_native_dark_titlebar
+                from hyperfetch.ui.main_window import apply_native_dark_titlebar
                 apply_native_dark_titlebar(self.winId(), True)
-
 
         self._init_ui()
 
@@ -46,10 +45,10 @@ class AboutDialog(QDialog):
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
 
-        app_name = QLabel("Universal Downloader")
+        app_name = QLabel("HyperFetch")
         app_name.setStyleSheet("font-size: 18px; font-weight: 800;")
 
-        ver_label = QLabel("v1.0.0 • Fast. Simple. Powerful.")
+        ver_label = QLabel("v1.0.0 • Hyper-Fast Media Downloader")
         ver_label.setStyleSheet("font-size: 12.5px; color: #818CF8; font-weight: 600;")
 
         title_box.addWidget(app_name)

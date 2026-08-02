@@ -3,17 +3,22 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "universal-downloader"
-version = "0.1.0"
-description = "A modern, modular desktop media downloader application built with Python and PySide6."
+name = "hyperfetch"
+version = "1.0.0"
+description = "A modern, high-performance Windows desktop application for downloading media files built with PySide6 and yt-dlp"
 readme = "README.md"
 requires-python = ">=3.12"
+authors = [
+    { name = "Manuj", email = "manuj8941@gmail.com" }
+]
 dependencies = [
     "PySide6>=6.6.0",
+    "yt-dlp>=2024.1.1",
+    "imageio-ffmpeg>=0.4.9"
 ]
 
 [project.scripts]
-universal-downloader = "universal_downloader.main:main"
+hyperfetch = "hyperfetch.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

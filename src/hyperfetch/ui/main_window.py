@@ -1,5 +1,5 @@
 """
-Main Window for Universal Downloader Application.
+Main Window for HyperFetch Application.
 Features Option 1 Dashboard 2-column layout, resizable QSplitter sidebar, clean history list with text eliding (...),
 and native dark titlebar support.
 """
@@ -42,23 +42,23 @@ def apply_native_dark_titlebar(win_id: int, dark: bool):
             pass
 
 
-from universal_downloader import config_manager, history_manager
-from universal_downloader.ui.components.about_dialog import AboutDialog
-from universal_downloader.ui.components.info_section import InfoSection
-from universal_downloader.ui.components.output_section import OutputSection
-from universal_downloader.ui.components.quality_section import QualitySection
-from universal_downloader.ui.components.status_section import StatusSection
-from universal_downloader.ui.components.url_section import URLSection
-from universal_downloader.ui.styles import DARK_THEME_QSS, LIGHT_THEME_QSS
-from universal_downloader.workers import AnalysisWorker, DownloadWorker
+from hyperfetch import config_manager, history_manager
+from hyperfetch.ui.components.about_dialog import AboutDialog
+from hyperfetch.ui.components.info_section import InfoSection
+from hyperfetch.ui.components.output_section import OutputSection
+from hyperfetch.ui.components.quality_section import QualitySection
+from hyperfetch.ui.components.status_section import StatusSection
+from hyperfetch.ui.components.url_section import URLSection
+from hyperfetch.ui.styles import DARK_THEME_QSS, LIGHT_THEME_QSS
+from hyperfetch.workers import AnalysisWorker, DownloadWorker
 
 
 class MainWindow(QMainWindow):
-    """Main Application Window for Universal Downloader."""
+    """Main Application Window for HyperFetch."""
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Universal Downloader")
+        self.setWindowTitle("HyperFetch")
         self.resize(1280, 880)
         self.setMinimumSize(1040, 720)
 
@@ -110,7 +110,7 @@ class MainWindow(QMainWindow):
             "color: #FFFFFF; font-size: 16px; font-weight: 800; border-radius: 8px; padding: 6px;"
         )
 
-        app_title = QLabel("Universal\nDownloader")
+        app_title = QLabel("HyperFetch")
         app_title.setObjectName("AppLogoTitle")
 
         logo_layout.addWidget(app_logo)
@@ -208,7 +208,6 @@ class MainWindow(QMainWindow):
         self.menu_btn.setToolTip("Menu & About App")
         self.menu_btn.setFixedSize(36, 36)
         self.menu_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-
 
         top_bar.addWidget(self.theme_btn)
         top_bar.addWidget(self.menu_btn)
@@ -347,7 +346,7 @@ class MainWindow(QMainWindow):
         """Display popup menu for header menu button."""
         menu = QMenu(self)
 
-        about_action = menu.addAction("ℹ️  About Universal Downloader")
+        about_action = menu.addAction("ℹ️  About HyperFetch")
         about_action.triggered.connect(self.show_about_dialog)
 
         folder_action = menu.addAction("📂  Open Download Folder")
@@ -541,7 +540,6 @@ class MainWindow(QMainWindow):
         if downloaded_file:
             history_manager.add_history_item(title, downloaded_file, fmt_str)
             self._reload_history_ui()
-
 
     def _on_download_cancelled(self):
         """Handle download cancellation and return to Ready state."""
