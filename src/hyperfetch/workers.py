@@ -6,9 +6,11 @@ Includes AnalysisWorker and DownloadWorker for async yt-dlp metadata extraction 
 import os
 from pathlib import Path
 from typing import Any, Dict
+import yt_dlp
 from PySide6.QtCore import QThread, Signal
 
 from hyperfetch import extractor
+
 
 
 class DownloadCancelledException(Exception):

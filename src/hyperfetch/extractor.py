@@ -7,6 +7,7 @@ in the background to bypass rate limits silently.
 """
 
 import os
+import sys
 import shutil
 import urllib.request
 from pathlib import Path
@@ -14,10 +15,21 @@ from typing import Any, Dict, List, Optional
 import yt_dlp
 
 
-def ensure_binaries():
-    """Ensure ffmpeg.exe and quickjs.exe exist in package bin directory."""
+def get_bundle_bin_dir() -> Path:
+    """Return package bin directory, checking sys._MEIPASS first when frozen in PyInstaller."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass_bin = Path(sys._MEIPASS) / "hyperfetch" / "bin"
+        if meipass_bin.exists():
+            return meipass_bin
+
     package_bin = (Path(__file__).parent / "bin").resolve()
     package_bin.mkdir(parents=True, exist_ok=True)
+    return package_bin
+
+
+def ensure_binaries():
+    """Ensure ffmpeg.exe and quickjs.exe exist in package bin directory."""
+    package_bin = get_bundle_bin_dir()
 
     # 1. Ensure ffmpeg.exe
     ffmpeg_target = package_bin / "ffmpeg.exe"
@@ -78,7 +90,7 @@ def get_common_ydl_opts(client_name: Optional[str] = None) -> Dict[str, Any]:
             }
         }
 
-    package_bin = (Path(__file__).parent / "bin").resolve()
+    package_bin = get_bundle_bin_dir()
 
     # Register QuickJS if available
     qjs_target = package_bin / "quickjs.exe"
@@ -91,7 +103,6 @@ def get_common_ydl_opts(client_name: Optional[str] = None) -> Dict[str, Any]:
     ffmpeg_bin = str(ffmpeg_target) if ffmpeg_target.exists() else shutil.which("ffmpeg")
     if ffmpeg_bin:
         opts["ffmpeg_location"] = str(Path(ffmpeg_bin).parent)
-
 
     return opts
 
