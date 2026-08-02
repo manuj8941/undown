@@ -210,11 +210,37 @@ def extract_media_info(url: str) -> Dict[str, Any]:
     ydl_opts["skip_download"] = True
     ydl_opts["extract_flat"] = False
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(clean_url, download=False)
+    info = None
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(clean_url, download=False)
+    except Exception as e:
+        err_str = str(e)
+        if "Sign in to confirm you're not a bot" in err_str or "cookies-from-browser" in err_str:
+            # Attempt automatic fallback using installed browser cookies
+            for browser in ["chrome", "edge", "firefox", "brave"]:
+                try:
+                    retry_opts = dict(ydl_opts)
+                    retry_opts["cookiesfrombrowser"] = (browser,)
+                    with yt_dlp.YoutubeDL(retry_opts) as r_ydl:
+                        info = r_ydl.extract_info(clean_url, download=False)
+                        if info:
+                            break
+                except Exception:
+                    continue
 
-        if info is None:
-            raise ValueError("No metadata returned for the provided URL.")
+            if not info:
+                raise ValueError(
+                    "YouTube requested bot verification ('Sign in to confirm you\'re not a bot'). "
+                    "YouTube is restricting automated access for this specific video. "
+                    "Please open YouTube in your browser (Chrome/Edge), sign in, and try again."
+                )
+        else:
+            raise e
+
+    if info is None:
+        raise ValueError("No metadata returned for the provided URL.")
+
 
         # If URL points to a playlist, use first entry
         if "entries" in info and info["entries"]:
