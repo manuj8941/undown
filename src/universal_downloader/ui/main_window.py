@@ -1,15 +1,19 @@
 """
 Main Window for Universal Downloader Application.
-Implements modern Light/Dark Theme toggle and About/Developer Contact dialog.
+Features clean sidebar layout, functional download history list with direct file playback,
+Theme Toggle, and About App modal.
 """
 
 import os
+from pathlib import Path
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QImage, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMenu,
     QPushButton,
@@ -18,7 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from universal_downloader import config_manager
+from universal_downloader import config_manager, history_manager
 from universal_downloader.ui.components.about_dialog import AboutDialog
 from universal_downloader.ui.components.info_section import InfoSection
 from universal_downloader.ui.components.output_section import OutputSection
@@ -35,7 +39,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Universal Downloader")
-        self.resize(1180, 780)
+        self.resize(1200, 800)
         self.setMinimumSize(1020, 680)
 
         self.is_dark_theme = False
@@ -44,10 +48,12 @@ class MainWindow(QMainWindow):
         self.analysis_worker = None
         self.download_worker = None
         self.selected_format = None
+        self.last_download_info = {}
         self.is_downloading = False
 
         self._init_ui()
         self._wire_signals()
+        self._reload_history_ui()
 
     def _init_ui(self):
         main_widget = QWidget()
@@ -62,11 +68,11 @@ class MainWindow(QMainWindow):
         # ==========================================
         sidebar = QFrame()
         sidebar.setObjectName("SidebarFrame")
-        sidebar.setFixedWidth(230)
+        sidebar.setFixedWidth(240)
 
         sidebar_layout = QVBoxLayout(sidebar)
-        sidebar_layout.setContentsMargins(20, 24, 20, 24)
-        sidebar_layout.setSpacing(16)
+        sidebar_layout.setContentsMargins(18, 22, 18, 22)
+        sidebar_layout.setSpacing(14)
 
         # App Logo & Title
         logo_layout = QHBoxLayout()
@@ -74,7 +80,7 @@ class MainWindow(QMainWindow):
 
         app_logo = QLabel("📥")
         app_logo.setStyleSheet(
-            "background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #F43F5E, stop:1 #8B5CF6); "
+            "background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #EC4899, stop:1 #8B5CF6); "
             "color: #FFFFFF; font-size: 16px; font-weight: 800; border-radius: 8px; padding: 6px;"
         )
 
@@ -84,41 +90,44 @@ class MainWindow(QMainWindow):
         logo_layout.addWidget(app_logo)
         logo_layout.addWidget(app_title, stretch=1)
 
-        # Sidebar Navigation Tabs
+        # Sidebar Navigation Tab: Download
         self.download_tab = QPushButton("📥  Download")
         self.download_tab.setObjectName("NavTabActive")
         self.download_tab.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.history_tab = QPushButton("🕒  History")
-        self.history_tab.setObjectName("NavTab")
-        self.history_tab.setCursor(Qt.CursorShape.PointingHandCursor)
+        # History Header & Clear Button
+        history_header_row = QHBoxLayout()
+        history_title = QLabel("🕒 History")
+        history_title.setStyleSheet("font-weight: 700; font-size: 13px;")
 
-        self.playlists_tab = QPushButton("📑  Playlists")
-        self.playlists_tab.setObjectName("NavTab")
-        self.playlists_tab.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.clear_history_btn = QPushButton("🗑️ Clear")
+        self.clear_history_btn.setObjectName("SecondaryButton")
+        self.clear_history_btn.setFixedSize(68, 26)
+        self.clear_history_btn.setToolTip("Clear download history list")
+        self.clear_history_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.clear_history_btn.clicked.connect(self._clear_history_action)
 
-        self.settings_tab = QPushButton("⚙️  Settings")
-        self.settings_tab.setObjectName("NavTab")
-        self.settings_tab.setCursor(Qt.CursorShape.PointingHandCursor)
+        history_header_row.addWidget(history_title)
+        history_header_row.addStretch()
+        history_header_row.addWidget(self.clear_history_btn)
 
-        sidebar_layout.addLayout(logo_layout)
-        sidebar_layout.addSpacing(16)
-        sidebar_layout.addWidget(self.download_tab)
-        sidebar_layout.addWidget(self.history_tab)
-        sidebar_layout.addWidget(self.playlists_tab)
-        sidebar_layout.addWidget(self.settings_tab)
-        sidebar_layout.addStretch()
+        # Download History List Widget (placed between History header and Promo Card)
+        self.history_list = QListWidget()
+        self.history_list.setObjectName("HistoryList")
+        self.history_list.setToolTip("Click any file item to play/open it directly!")
+        self.history_list.itemDoubleClicked.connect(self._on_history_item_clicked)
+        self.history_list.itemClicked.connect(self._on_history_item_clicked)
 
         # Bottom Promo Card
         promo_card = QFrame()
         promo_card.setObjectName("PromoCard")
 
         promo_layout = QVBoxLayout(promo_card)
-        promo_layout.setContentsMargins(16, 16, 16, 16)
-        promo_layout.setSpacing(8)
+        promo_layout.setContentsMargins(14, 14, 14, 14)
+        promo_layout.setSpacing(6)
 
         rocket_icon = QLabel("🚀")
-        rocket_icon.setStyleSheet("font-size: 24px;")
+        rocket_icon.setStyleSheet("font-size: 22px;")
 
         promo_title = QLabel("Fast. Simple.\nPowerful.")
         promo_title.setObjectName("PromoTitle")
@@ -134,9 +143,14 @@ class MainWindow(QMainWindow):
         promo_layout.addWidget(rocket_icon)
         promo_layout.addWidget(promo_title)
         promo_layout.addWidget(promo_sub)
-        promo_layout.addSpacing(6)
+        promo_layout.addSpacing(4)
         promo_layout.addWidget(ver_badge, alignment=Qt.AlignmentFlag.AlignLeft)
 
+        sidebar_layout.addLayout(logo_layout)
+        sidebar_layout.addWidget(self.download_tab)
+        sidebar_layout.addSpacing(6)
+        sidebar_layout.addLayout(history_header_row)
+        sidebar_layout.addWidget(self.history_list, stretch=1)
         sidebar_layout.addWidget(promo_card)
 
         # ==========================================
@@ -217,17 +231,56 @@ class MainWindow(QMainWindow):
         self.theme_btn.clicked.connect(self.toggle_theme)
         self.menu_btn.clicked.connect(self.show_app_menu)
 
-        # Sidebar tabs
-        self.settings_tab.clicked.connect(self.show_about_dialog)
-        self.history_tab.clicked.connect(lambda: self.status_section.set_status("History feature active in current download session.", color="#4F46E5"))
-        self.playlists_tab.clicked.connect(lambda: self.status_section.set_status("Playlist batch URL extraction active.", color="#4F46E5"))
-
         # Format selection signals
         self.quality_section.format_selected.connect(self._on_format_selected)
         self.quality_section.format_cleared.connect(self._on_format_cleared)
 
         # Download / Cancel button action handler
         self.download_button.clicked.connect(self._on_download_button_clicked)
+
+    def _reload_history_ui(self):
+        """Populate sidebar history list widget from history_manager."""
+        self.history_list.clear()
+        history = history_manager.load_history()
+
+        if not history:
+            placeholder_item = QListWidgetItem("No recent downloads yet.")
+            placeholder_item.setFlags(Qt.ItemFlag.NoItemFlags)
+            placeholder_item.setForeground(Qt.GlobalColor.gray)
+            self.history_list.addItem(placeholder_item)
+            return
+
+        for item in history:
+            title = item.get("title", "Downloaded Video")
+            file_path = item.get("file_path", "")
+            fmt_str = item.get("format", "")
+
+            display_text = f"🎬 {title}"
+            if fmt_str:
+                display_text += f" ({fmt_str})"
+
+            list_item = QListWidgetItem(display_text)
+            list_item.setData(Qt.ItemDataRole.UserRole, file_path)
+            list_item.setToolTip(f"File: {file_path}\nClick to play/open directly!")
+            self.history_list.addItem(list_item)
+
+    def _on_history_item_clicked(self, item: QListWidgetItem):
+        """Play or open file directly when clicked in history list."""
+        file_path = item.data(Qt.ItemDataRole.UserRole)
+        if file_path and os.path.exists(file_path):
+            try:
+                os.startfile(file_path)
+                self.status_section.set_status(f"Opening file: {os.path.basename(file_path)}", color="#10B981")
+            except Exception as e:
+                self.status_section.set_status(f"Could not open file: {e}", color="#EF4444")
+        elif file_path:
+            self.status_section.set_status("File not found or moved from destination.", color="#EF4444")
+
+    def _clear_history_action(self):
+        """Clear all download history entries."""
+        history_manager.clear_history()
+        self._reload_history_ui()
+        self.status_section.set_status("Download history cleared.", color="#4F46E5" if not self.is_dark_theme else "#A5B4FC")
 
     def toggle_theme(self):
         """Toggle dynamically between Light Theme and Dark Theme."""
@@ -236,7 +289,7 @@ class MainWindow(QMainWindow):
         if self.is_dark_theme:
             self.setStyleSheet(DARK_THEME_QSS)
             self.theme_btn.setText("☀️")
-            self.status_section.set_status("Dark Theme active.", color="#38BDF8")
+            self.status_section.set_status("Dark Theme active.", color="#A5B4FC")
         else:
             self.setStyleSheet(LIGHT_THEME_QSS)
             self.theme_btn.setText("🌙")
@@ -289,6 +342,7 @@ class MainWindow(QMainWindow):
         self.url_section.set_loading(True)
         self.download_button.setEnabled(False)
         self.selected_format = None
+        self.last_download_info = {}
         self.status_section.set_status("Analyzing URL metadata...")
         self.status_section.reset_progress()
         self.info_section.show_loading()
@@ -308,6 +362,7 @@ class MainWindow(QMainWindow):
     def _on_analysis_success(self, metadata: dict, thumb_bytes: bytes):
         """Handle successful metadata extraction."""
         self.url_section.set_loading(False)
+        self.last_download_info["title"] = metadata.get("title", "Media File")
 
         pixmap = QPixmap()
         if thumb_bytes:
@@ -344,7 +399,9 @@ class MainWindow(QMainWindow):
         if not self.is_downloading:
             self.download_button.setEnabled(True)
             container = format_dict.get("container", "").upper()
-            self.status_section.set_status(f"Format selected ({container}). Ready to download.", color="#4F46E5")
+            res = format_dict.get("resolution") or format_dict.get("bitrate") or ""
+            self.last_download_info["format_str"] = f"{res} {container}".strip()
+            self.status_section.set_status(f"Format selected ({container}). Ready to download.", color="#4F46E5" if not self.is_dark_theme else "#A5B4FC")
 
     def _on_format_cleared(self):
         """Disable Download button when no format is selected."""
@@ -382,7 +439,7 @@ class MainWindow(QMainWindow):
         self.output_section.set_downloading_state(True)
         self.download_button.setEnabled(True)
 
-        self.status_section.set_status("Starting download...", color="#4F46E5")
+        self.status_section.set_status("Starting download...", color="#4F46E5" if not self.is_dark_theme else "#A5B4FC")
         self.status_section.progress_bar.setValue(0)
 
         # Launch background DownloadWorker
@@ -417,11 +474,28 @@ class MainWindow(QMainWindow):
         self.status_section.set_status("Completed! File saved successfully.", color="#10B981")
         self.output_section.update_free_space(output_dir)
 
+        # Record downloaded file entry to History
+        title = self.last_download_info.get("title", "Downloaded Video")
+        fmt_str = self.last_download_info.get("format_str", "")
+
+        # Find actual downloaded file path in output folder
+        downloaded_file = ""
+        if os.path.exists(output_dir):
+            files = [os.path.join(output_dir, f) for f in os.listdir(output_dir) if os.path.isfile(os.path.join(output_dir, f)) and not f.endswith((".part", ".ytdl", ".temp"))]
+            if files:
+                # Sort by modification time to get newest file
+                files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
+                downloaded_file = files[0]
+
+        if downloaded_file:
+            history_manager.add_history_item(title, downloaded_file, fmt_str)
+            self._reload_history_ui()
+
     def _on_download_cancelled(self):
         """Handle download cancellation and return to Ready state."""
         self._unlock_ui()
         self.status_section.reset_progress()
-        self.status_section.set_status("Ready", color="#4F46E5")
+        self.status_section.set_status("Ready", color="#4F46E5" if not self.is_dark_theme else "#A5B4FC")
 
     def _on_download_error(self, error_message: str):
         """Handle download failure gracefully."""
