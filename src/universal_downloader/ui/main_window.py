@@ -1,32 +1,41 @@
 """
 Main Window for Universal Downloader Application.
-Refined modern UI implementation with responsive layout and smooth control states.
+Implements the exact ultra-sleek, modern dashboard UI matching the reference design layout.
 """
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import QFrame, QMainWindow, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from universal_downloader.ui.components.info_section import InfoSection
 from universal_downloader.ui.components.output_section import OutputSection
 from universal_downloader.ui.components.quality_section import QualitySection
 from universal_downloader.ui.components.status_section import StatusSection
 from universal_downloader.ui.components.url_section import URLSection
-from universal_downloader.ui.styles import DARK_THEME_QSS
+from universal_downloader.ui.styles import LIGHT_THEME_QSS
 from universal_downloader.workers import AnalysisWorker, DownloadWorker
 
 
 class MainWindow(QMainWindow):
-    """Main Application Window for Universal Downloader."""
+    """Main Application Window for Universal Downloader matching dashboard reference layout."""
 
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Universal Downloader")
-        self.resize(1000, 700)
-        self.setMinimumSize(880, 620)
+        self.resize(1180, 780)
+        self.setMinimumSize(1020, 680)
 
-        # Apply modern dark theme stylesheet
-        self.setStyleSheet(DARK_THEME_QSS)
+        # Apply Light Theme stylesheet
+        self.setStyleSheet(LIGHT_THEME_QSS)
 
         self.analysis_worker = None
         self.download_worker = None
@@ -37,43 +46,146 @@ class MainWindow(QMainWindow):
         self._wire_signals()
 
     def _init_ui(self):
-        # Central Scrollable Widget container for responsive window resizing
-        scroll_area = QScrollArea(self)
+        main_widget = QWidget()
+        self.setCentralWidget(main_widget)
+
+        root_layout = QHBoxLayout(main_widget)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        # ==========================================
+        # 1. LEFT NAVIGATION SIDEBAR (Width ~220px)
+        # ==========================================
+        sidebar = QFrame()
+        sidebar.setObjectName("SidebarFrame")
+        sidebar.setFixedWidth(230)
+
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(20, 24, 20, 24)
+        sidebar_layout.setSpacing(16)
+
+        # App Logo & Title
+        logo_layout = QHBoxLayout()
+        logo_layout.setSpacing(10)
+
+        app_logo = QLabel("📥")
+        app_logo.setStyleSheet(
+            "background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #F43F5E, stop:1 #8B5CF6); "
+            "color: #FFFFFF; font-size: 16px; font-weight: 800; border-radius: 8px; padding: 6px;"
+        )
+
+        app_title = QLabel("Universal\nDownloader")
+        app_title.setObjectName("AppLogoTitle")
+
+        logo_layout.addWidget(app_logo)
+        logo_layout.addWidget(app_title, stretch=1)
+
+        # Sidebar Navigation Tabs
+        download_tab = QPushButton("📥  Download")
+        download_tab.setObjectName("NavTabActive")
+        download_tab.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        history_tab = QPushButton("🕒  History")
+        history_tab.setObjectName("NavTab")
+
+        playlists_tab = QPushButton("📑  Playlists")
+        playlists_tab.setObjectName("NavTab")
+
+        settings_tab = QPushButton("⚙️  Settings")
+        settings_tab.setObjectName("NavTab")
+
+        sidebar_layout.addLayout(logo_layout)
+        sidebar_layout.addSpacing(16)
+        sidebar_layout.addWidget(download_tab)
+        sidebar_layout.addWidget(history_tab)
+        sidebar_layout.addWidget(playlists_tab)
+        sidebar_layout.addWidget(settings_tab)
+        sidebar_layout.addStretch()
+
+        # Bottom Promo Card
+        promo_card = QFrame()
+        promo_card.setObjectName("PromoCard")
+
+        promo_layout = QVBoxLayout(promo_card)
+        promo_layout.setContentsMargins(16, 16, 16, 16)
+        promo_layout.setSpacing(8)
+
+        rocket_icon = QLabel("🚀")
+        rocket_icon.setStyleSheet("font-size: 24px;")
+
+        promo_title = QLabel("Fast. Simple.\nPowerful.")
+        promo_title.setObjectName("PromoTitle")
+
+        promo_sub = QLabel("Download videos and audio from 1000+ websites.")
+        promo_sub.setObjectName("PromoSubtitle")
+        promo_sub.setWordWrap(True)
+
+        ver_badge = QLabel("v1.0.0")
+        ver_badge.setObjectName("VersionBadge")
+        ver_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        promo_layout.addWidget(rocket_icon)
+        promo_layout.addWidget(promo_title)
+        promo_layout.addWidget(promo_sub)
+        promo_layout.addSpacing(6)
+        promo_layout.addWidget(ver_badge, alignment=Qt.AlignmentFlag.AlignLeft)
+
+        sidebar_layout.addWidget(promo_card)
+
+        # ==========================================
+        # 2. MAIN CONTENT CANVAS (Right Column)
+        # ==========================================
+        scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.Shape.NoFrame)
-        self.setCentralWidget(scroll_area)
 
-        container_widget = QWidget()
-        scroll_area.setWidget(container_widget)
+        content_widget = QWidget()
+        scroll_area.setWidget(content_widget)
 
-        main_layout = QVBoxLayout(container_widget)
-        main_layout.setContentsMargins(24, 22, 24, 22)
-        main_layout.setSpacing(14)
+        content_layout = QVBoxLayout(content_widget)
+        content_layout.setContentsMargins(28, 20, 28, 24)
+        content_layout.setSpacing(16)
 
-        # 1. URL Input & Analyze Section
-        self.url_section = URLSection()
+        # Top Right Controls Row (Theme Toggle & Menu Icons)
+        top_bar = QHBoxLayout()
+        top_bar.addStretch()
 
-        # 2. Media Information & Thumbnail Section
-        self.info_section = InfoSection()
+        theme_btn = QPushButton("☀️")
+        theme_btn.setObjectName("SecondaryButton")
+        theme_btn.setFixedSize(36, 36)
 
-        # 3. Format / Quality Selection Section
-        self.quality_section = QualitySection()
+        menu_btn = QPushButton("☰")
+        menu_btn.setObjectName("SecondaryButton")
+        menu_btn.setFixedSize(36, 36)
 
-        # 4. Output Path & Download Action Section
-        self.output_section = OutputSection()
+        top_bar.addWidget(theme_btn)
+        top_bar.addWidget(menu_btn)
 
-        # 5. Progress & Status Section
-        self.status_section = StatusSection()
+        # Component Cards
+        self.url_section = URLSection()          # Step 1
+        self.info_section = InfoSection()        # Step 2
+        self.quality_section = QualitySection()  # Step 3
+        self.output_section = OutputSection()    # Step 4
+        self.status_section = StatusSection()    # Progress
 
-        # Assemble layout vertically
-        main_layout.addWidget(self.url_section)
-        main_layout.addWidget(self.info_section)
-        main_layout.addWidget(self.quality_section)
-        main_layout.addWidget(self.output_section)
-        main_layout.addWidget(self.status_section)
-        main_layout.addStretch()
+        # Two-Column Row for Step 3 & Step 4
+        steps_row = QHBoxLayout()
+        steps_row.setSpacing(16)
+        steps_row.addWidget(self.quality_section, stretch=1)
+        steps_row.addWidget(self.output_section, stretch=1)
 
-        # Convenient accessors to required elements
+        # Assemble main content layout
+        content_layout.addLayout(top_bar)
+        content_layout.addWidget(self.url_section)
+        content_layout.addWidget(self.info_section)
+        content_layout.addLayout(steps_row)
+        content_layout.addWidget(self.status_section)
+        content_layout.addStretch()
+
+        root_layout.addWidget(sidebar)
+        root_layout.addWidget(scroll_area, stretch=1)
+
+        # Convenient accessors
         self.url_input = self.url_section.url_input
         self.analyze_button = self.url_section.analyze_button
         self.thumbnail_placeholder = self.info_section.thumbnail_placeholder_label
@@ -149,18 +261,16 @@ class MainWindow(QMainWindow):
 
         # Keep Download button disabled until a format is selected
         self.download_button.setEnabled(False)
-        self.status_section.set_status("Analysis complete. Select a format to download.")
+        self.status_section.set_status("Analysis complete. Select a format to download.", color="#10B981")
 
     def _on_analysis_failed(self, error_message: str):
         """Handle metadata extraction failure gracefully."""
         self.url_section.set_loading(False)
 
-        # Keep download button disabled on failure
         self.download_button.setEnabled(False)
         self.selected_format = None
         self.quality_section.reset_display()
 
-        # Show friendly error message in info frame
         self.info_section.show_error(error_message)
         self.status_section.set_status("Analysis failed.", color="#EF4444")
 
@@ -170,7 +280,7 @@ class MainWindow(QMainWindow):
         if not self.is_downloading:
             self.download_button.setEnabled(True)
             container = format_dict.get("container", "").upper()
-            self.status_section.set_status(f"Format selected ({container}). Ready to download.")
+            self.status_section.set_status(f"Format selected ({container}). Ready to download.", color="#4F46E5")
 
     def _on_format_cleared(self):
         """Disable Download button when no format is selected."""
@@ -204,13 +314,11 @@ class MainWindow(QMainWindow):
         self.url_input.setEnabled(False)
         self.output_input.setEnabled(False)
         self.browse_button.setEnabled(False)
-        self.quality_combo.setEnabled(False)
 
-        # Update button text to Cancel Download
         self.output_section.set_downloading_state(True)
         self.download_button.setEnabled(True)
 
-        self.status_section.set_status("Starting download...")
+        self.status_section.set_status("Starting download...", color="#4F46E5")
         self.status_section.progress_bar.setValue(0)
 
         # Launch background DownloadWorker
@@ -241,13 +349,15 @@ class MainWindow(QMainWindow):
         """Handle successful download completion."""
         self._unlock_ui()
         self.status_section.progress_bar.setValue(100)
+        self.status_section.percent_label.setText("100%")
         self.status_section.set_status("Completed! File saved successfully.", color="#10B981")
+        self.output_section.update_free_space(output_dir)
 
     def _on_download_cancelled(self):
         """Handle download cancellation and return to Ready state."""
         self._unlock_ui()
         self.status_section.reset_progress()
-        self.status_section.set_status("Ready", color="#38BDF8")
+        self.status_section.set_status("Ready", color="#4F46E5")
 
     def _on_download_error(self, error_message: str):
         """Handle download failure gracefully."""
@@ -264,4 +374,3 @@ class MainWindow(QMainWindow):
         self.url_input.setEnabled(True)
         self.output_input.setEnabled(True)
         self.browse_button.setEnabled(True)
-        self.quality_combo.setEnabled(True)

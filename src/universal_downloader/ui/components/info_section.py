@@ -1,15 +1,14 @@
 """
 Media Info Section Component.
-Displays thumbnail preview with rounded corners and extracted video metadata (title, uploader, duration).
-Handles long titles gracefully.
+Step 2: Video information card with circular step badge, thumbnail preview, title, uploader, and duration.
 """
 
 from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QBitmap, QColor, QFont, QImage, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
 
-def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int = 8) -> QPixmap:
+def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int = 12) -> QPixmap:
     """Scale a QPixmap smoothly and apply rounded corners mask."""
     if pixmap.isNull():
         return pixmap
@@ -20,7 +19,6 @@ def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int 
         Qt.TransformationMode.SmoothTransformation
     )
 
-    # Crop to exact dimensions
     target = QPixmap(width, height)
     target.fill(Qt.GlobalColor.transparent)
 
@@ -36,13 +34,29 @@ def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int 
     x = (width - scaled.width()) // 2
     y = (height - scaled.height()) // 2
     painter.drawPixmap(x, y, scaled)
+
+    # Draw subtle play overlay circle icon
+    center_x, center_y = width // 2, height // 2
+    painter.setBrush(QColor(0, 0, 0, 140))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawEllipse(center_x - 22, center_y - 22, 44, 44)
+
+    # Play triangle
+    triangle = QPainterPath()
+    triangle.moveTo(center_x - 6, center_y - 10)
+    triangle.lineTo(center_x + 10, center_y)
+    triangle.lineTo(center_x - 6, center_y + 10)
+    triangle.closeSubpath()
+    painter.setBrush(QColor(255, 255, 255, 240))
+    painter.drawPath(triangle)
+
     painter.end()
 
     return target
 
 
 class InfoSection(QFrame):
-    """Component displaying media thumbnail and video information."""
+    """Step 2 Card Component displaying video information and thumbnail preview."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -51,40 +65,49 @@ class InfoSection(QFrame):
 
     def _init_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(18, 16, 18, 16)
-        main_layout.setSpacing(12)
+        main_layout.setContentsMargins(20, 18, 20, 18)
+        main_layout.setSpacing(14)
 
-        # Header Title
-        title_label = QLabel("📺 Media Information")
+        # Header with circular step badge (2)
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(10)
+
+        badge = QLabel("2")
+        badge.setObjectName("StepBadge")
+        badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        title_label = QLabel("Video information")
         title_label.setObjectName("SectionTitle")
-        main_layout.addWidget(title_label)
+
+        header_layout.addWidget(badge)
+        header_layout.addWidget(title_label)
+        header_layout.addStretch()
 
         content_layout = QHBoxLayout()
-        content_layout.setSpacing(16)
+        content_layout.setSpacing(18)
 
-        # Thumbnail Container
+        # Thumbnail Container (~16:9 ratio)
         self.thumbnail_frame = QFrame()
-        self.thumbnail_frame.setObjectName("PlaceholderBox")
-        self.thumbnail_frame.setFixedSize(280, 158)  # ~16:9 ratio
+        self.thumbnail_frame.setObjectName("InnerBox")
+        self.thumbnail_frame.setFixedSize(280, 158)
 
         thumb_layout = QVBoxLayout(self.thumbnail_frame)
         thumb_layout.setContentsMargins(0, 0, 0, 0)
         self.thumbnail_placeholder_label = QLabel("Thumbnail Placeholder")
-        self.thumbnail_placeholder_label.setObjectName("PlaceholderText")
         self.thumbnail_placeholder_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.thumbnail_placeholder_label.setStyleSheet("color: #94A3B8; font-weight: 500;")
         self.thumbnail_placeholder_label.setWordWrap(True)
         thumb_layout.addWidget(self.thumbnail_placeholder_label)
 
-        # Video Metadata Container
+        # Details Container
         self.info_frame = QFrame()
-        self.info_frame.setObjectName("PlaceholderBox")
+        self.info_frame.setObjectName("InnerBox")
 
         info_layout = QVBoxLayout(self.info_frame)
-        info_layout.setContentsMargins(18, 16, 18, 16)
+        info_layout.setContentsMargins(20, 18, 20, 18)
         info_layout.setSpacing(10)
 
         self.info_placeholder_label = QLabel()
-        self.info_placeholder_label.setObjectName("PlaceholderText")
         self.info_placeholder_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.info_placeholder_label.setWordWrap(True)
 
@@ -93,6 +116,7 @@ class InfoSection(QFrame):
         content_layout.addWidget(self.thumbnail_frame)
         content_layout.addWidget(self.info_frame, stretch=1)
 
+        main_layout.addLayout(header_layout)
         main_layout.addLayout(content_layout)
 
         self.reset_display()
@@ -100,13 +124,13 @@ class InfoSection(QFrame):
     def reset_display(self):
         """Reset component to default placeholder state."""
         self.thumbnail_placeholder_label.setPixmap(QPixmap())
-        self.thumbnail_placeholder_label.setText("🖼️\nThumbnail Placeholder")
+        self.thumbnail_placeholder_label.setText("🖼️\nThumbnail Preview")
         self.info_placeholder_label.setText(
-            "<span style='color: #64748B; font-size: 13.5px; font-weight: 500;'>"
+            "<span style='color: #64748B; font-size: 13.5px; font-weight: 600;'>"
             "Media Details Placeholder</span><br><br>"
-            "<span style='color: #94A3B8;'>"
+            "<span style='color: #94A3B8; font-size: 12.5px;'>"
             "• <b>Title:</b> -<br>"
-            "• <b>Channel / Uploader:</b> -<br>"
+            "• <b>Uploader:</b> -<br>"
             "• <b>Duration:</b> -"
             "</span>"
         )
@@ -116,30 +140,30 @@ class InfoSection(QFrame):
         self.thumbnail_placeholder_label.setPixmap(QPixmap())
         self.thumbnail_placeholder_label.setText("⏳\nFetching Thumbnail...")
         self.info_placeholder_label.setText(
-            "<span style='color: #38BDF8; font-size: 14px; font-weight: 600;'>"
+            "<span style='color: #4F46E5; font-size: 14px; font-weight: 700;'>"
             "⏳ Analyzing URL...</span><br><br>"
-            "<span style='color: #94A3B8;'>Extracting title, duration, author, and available stream formats...</span>"
+            "<span style='color: #64748B; font-size: 12.5px;'>Extracting title, duration, author, and available formats...</span>"
         )
 
     def display_metadata(self, metadata: dict, raw_pixmap: QPixmap = None):
-        """Display extracted video title (handles long titles), uploader, duration, and rounded thumbnail."""
+        """Display extracted video title, uploader, duration, and thumbnail preview."""
         title = metadata.get("title", "Unknown Title").strip()
         uploader = metadata.get("uploader", "Unknown Uploader").strip()
         duration = metadata.get("duration", "Unknown").strip()
 
         formatted_info = (
-            f"<div style='line-height: 1.35; margin-bottom: 8px;'>"
-            f"<span style='font-size: 15px; font-weight: 700; color: #F8FAFC;'>{title}</span>"
+            f"<div style='line-height: 1.35; margin-bottom: 12px;'>"
+            f"<span style='font-size: 16px; font-weight: 800; color: #0F172A;'>{title}</span>"
             f"</div>"
-            f"<div style='margin-top: 10px; font-size: 13px; color: #CBD5E1;'>"
-            f"👤 <b>Uploader:</b> <span style='color: #38BDF8;'>{uploader}</span><br>"
-            f"⏱️ <b>Duration:</b> <span style='color: #F1F5F9;'>{duration}</span>"
+            f"<div style='margin-top: 10px; font-size: 13px; color: #475569;'>"
+            f"👤 <span style='color: #64748B;'>Uploader:</span> <b style='color: #4F46E5;'>{uploader}</b><br>"
+            f"⏱️ <span style='color: #64748B;'>Duration:</span> <b style='color: #1E293B;'>{duration}</b>"
             f"</div>"
         )
         self.info_placeholder_label.setText(formatted_info)
 
         if raw_pixmap and not raw_pixmap.isNull():
-            rounded = create_rounded_pixmap(raw_pixmap, 280, 158, radius=8)
+            rounded = create_rounded_pixmap(raw_pixmap, 280, 158, radius=12)
             self.thumbnail_placeholder_label.setPixmap(rounded)
             self.thumbnail_placeholder_label.setText("")
         else:
@@ -147,13 +171,13 @@ class InfoSection(QFrame):
             self.thumbnail_placeholder_label.setText("🖼️\nNo Thumbnail Available")
 
     def show_error(self, error_message: str):
-        """Display user friendly error message without crashing."""
+        """Display error message."""
         self.thumbnail_placeholder_label.setPixmap(QPixmap())
         self.thumbnail_placeholder_label.setText("⚠️\nAnalysis Error")
         formatted_error = (
             f"<div style='margin-bottom: 8px;'>"
-            f"<span style='color: #EF4444; font-size: 14px; font-weight: 700;'>⚠️ Analysis Failed</span>"
+            f"<span style='color: #EF4444; font-size: 14px; font-weight: 800;'>⚠️ Analysis Failed</span>"
             f"</div>"
-            f"<div style='color: #FCA5A5; font-size: 13px; line-height: 1.4;'>{error_message}</div>"
+            f"<div style='color: #DC2626; font-size: 12.5px; line-height: 1.4;'>{error_message}</div>"
         )
         self.info_placeholder_label.setText(formatted_error)
