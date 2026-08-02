@@ -302,8 +302,8 @@ class MainWindow(QMainWindow):
         about_action = menu.addAction("ℹ️  About Universal Downloader")
         about_action.triggered.connect(self.show_about_dialog)
 
-        cookies_action = menu.addAction("🍪  Import YouTube Cookies (cookies.txt)...")
-        cookies_action.triggered.connect(self._import_cookies_action)
+        cookies_action = menu.addAction("🍪  Connect YouTube Session (Cookies)...")
+        cookies_action.triggered.connect(self.show_cookie_dialog)
 
         folder_action = menu.addAction("📂  Open Download Folder")
         folder_action.triggered.connect(self._open_output_folder)
@@ -318,24 +318,12 @@ class MainWindow(QMainWindow):
 
         menu.exec(self.menu_btn.mapToGlobal(self.menu_btn.rect().bottomLeft()))
 
-    def _import_cookies_action(self):
-        """Allow user to import cookies.txt file for age-gated/bot-restricted YouTube videos."""
-        from PySide6.QtWidgets import QFileDialog
-        import shutil
+    def show_cookie_dialog(self):
+        """Show YouTube Session Cookies modal dialog."""
+        from universal_downloader.ui.components.cookie_dialog import CookieDialog
+        dialog = CookieDialog(self)
+        dialog.exec()
 
-        file_path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Select cookies.txt File",
-            "",
-            "Text Files (*.txt);;All Files (*)"
-        )
-        if file_path and os.path.exists(file_path):
-            try:
-                target = Path("cookies.txt").resolve()
-                shutil.copy2(file_path, target)
-                self.status_section.set_status("YouTube cookies imported successfully! Please click Analyze again.", color="#10B981")
-            except Exception as e:
-                self.status_section.set_status(f"Could not import cookies file: {e}", color="#EF4444")
 
 
     def show_about_dialog(self):
