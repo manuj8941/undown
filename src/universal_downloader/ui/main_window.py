@@ -1,7 +1,7 @@
 """
 Main Window for Universal Downloader Application.
-Features resizable QSplitter sidebar, clean history list with text eliding (...),
-default enlarged window dimensions, and native dark titlebar support.
+Features Option 1 Dashboard 2-column layout, resizable QSplitter sidebar, clean history list with text eliding (...),
+and native dark titlebar support.
 """
 
 import os
@@ -61,7 +61,6 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Universal Downloader")
         self.resize(1280, 880)
         self.setMinimumSize(1040, 720)
-
 
         self.is_dark_theme = False
         self.setStyleSheet(LIGHT_THEME_QSS)
@@ -133,7 +132,7 @@ class MainWindow(QMainWindow):
         history_header_row.addStretch()
         history_header_row.addWidget(self.clear_history_btn)
 
-        # Download History List Widget (No horizontal scrollbar, elides text with ...)
+        # Download History List Widget
         self.history_list = QListWidget()
         self.history_list.setObjectName("HistoryList")
         self.history_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -178,7 +177,7 @@ class MainWindow(QMainWindow):
         sidebar_layout.addWidget(promo_card)
 
         # ==========================================
-        # 2. MAIN CONTENT CANVAS
+        # 2. MAIN CONTENT CANVAS (Option 1 Dashboard Layout)
         # ==========================================
         scroll_area = QScrollArea()
         scroll_area.setObjectName("CentralWidget")
@@ -191,8 +190,7 @@ class MainWindow(QMainWindow):
 
         content_layout = QVBoxLayout(content_widget)
         content_layout.setContentsMargins(22, 12, 22, 14)
-        content_layout.setSpacing(10)
-
+        content_layout.setSpacing(12)
 
         # Top Right Header Buttons (Theme Toggle & Menu)
         top_bar = QHBoxLayout()
@@ -204,33 +202,46 @@ class MainWindow(QMainWindow):
         self.theme_btn.setFixedSize(36, 36)
         self.theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.menu_btn = QPushButton("⚙️")
+        self.menu_btn = QPushButton("☰")
         self.menu_btn.setObjectName("SecondaryButton")
+        self.menu_btn.setStyleSheet("font-size: 16px; font-weight: 800;")
         self.menu_btn.setToolTip("Menu & About App")
         self.menu_btn.setFixedSize(36, 36)
         self.menu_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+
 
         top_bar.addWidget(self.theme_btn)
         top_bar.addWidget(self.menu_btn)
 
         # Component Cards
-        self.url_section = URLSection()          # Step 1
-        self.info_section = InfoSection()        # Step 2
-        self.quality_section = QualitySection()  # Step 3
-        self.output_section = OutputSection()    # Step 4
-        self.status_section = StatusSection()    # Progress
+        self.url_section = URLSection()          # Step 1: Top Banner
+        self.info_section = InfoSection()        # Step 2: Video Info
+        self.quality_section = QualitySection()  # Step 3: Format Select
+        self.output_section = OutputSection()    # Step 4: Output & Action
+        self.status_section = StatusSection()    # Progress Bar
 
-        # Two-Column Row for Step 3 & Step 4
-        steps_row = QHBoxLayout()
-        steps_row.setSpacing(14)
-        steps_row.addWidget(self.quality_section, stretch=1)
-        steps_row.addWidget(self.output_section, stretch=1)
+        # 2-Column Dashboard Middle Row
+        dashboard_row = QHBoxLayout()
+        dashboard_row.setSpacing(14)
+
+        # Left Column: Step 2 (Video Info) + Step 3 (Format Selection)
+        left_column = QVBoxLayout()
+        left_column.setSpacing(12)
+        left_column.addWidget(self.info_section)
+        left_column.addWidget(self.quality_section)
+
+        # Right Column: Step 4 (Output Destination & Download Action)
+        right_column = QVBoxLayout()
+        right_column.setSpacing(12)
+        right_column.addWidget(self.output_section, stretch=1)
+
+        dashboard_row.addLayout(left_column, stretch=1)
+        dashboard_row.addLayout(right_column, stretch=1)
 
         # Assemble main content layout
         content_layout.addLayout(top_bar)
         content_layout.addWidget(self.url_section)
-        content_layout.addWidget(self.info_section)
-        content_layout.addLayout(steps_row)
+        content_layout.addLayout(dashboard_row)
         content_layout.addWidget(self.status_section)
         content_layout.addStretch()
 
