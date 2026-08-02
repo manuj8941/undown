@@ -1,0 +1,29 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Bundled Binaries (Auto-downloaded on first launch)
+src/universal_downloader/bin/*.exe
+
+# Application configuration & user data
+config.json
+
+# Temporary & scratch test files
+scratch/
+*.part
+*.ytdl
+*.temp
+
+# IDEs & OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
