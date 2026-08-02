@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
 
-def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int = 12) -> QPixmap:
+def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int = 10) -> QPixmap:
     """Scale a QPixmap smoothly and apply rounded corners mask."""
     if pixmap.isNull():
         return pixmap
@@ -39,13 +39,13 @@ def create_rounded_pixmap(pixmap: QPixmap, width: int, height: int, radius: int 
     center_x, center_y = width // 2, height // 2
     painter.setBrush(QColor(0, 0, 0, 140))
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.drawEllipse(center_x - 22, center_y - 22, 44, 44)
+    painter.drawEllipse(center_x - 20, center_y - 20, 40, 40)
 
     # Play triangle
     triangle = QPainterPath()
-    triangle.moveTo(center_x - 6, center_y - 10)
-    triangle.lineTo(center_x + 10, center_y)
-    triangle.lineTo(center_x - 6, center_y + 10)
+    triangle.moveTo(center_x - 5, center_y - 9)
+    triangle.lineTo(center_x + 9, center_y)
+    triangle.lineTo(center_x - 5, center_y + 9)
     triangle.closeSubpath()
     painter.setBrush(QColor(255, 255, 255, 240))
     painter.drawPath(triangle)
@@ -65,8 +65,8 @@ class InfoSection(QFrame):
 
     def _init_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(20, 18, 20, 18)
-        main_layout.setSpacing(14)
+        main_layout.setContentsMargins(18, 14, 18, 14)
+        main_layout.setSpacing(10)
 
         # Header with circular step badge (2)
         header_layout = QHBoxLayout()
@@ -84,12 +84,12 @@ class InfoSection(QFrame):
         header_layout.addStretch()
 
         content_layout = QHBoxLayout()
-        content_layout.setSpacing(18)
+        content_layout.setSpacing(16)
 
-        # Thumbnail Container (~16:9 ratio)
+        # Thumbnail Container (~16:9 ratio, compact 260x146)
         self.thumbnail_frame = QFrame()
         self.thumbnail_frame.setObjectName("InnerBox")
-        self.thumbnail_frame.setFixedSize(280, 158)
+        self.thumbnail_frame.setFixedSize(260, 146)
 
         thumb_layout = QVBoxLayout(self.thumbnail_frame)
         thumb_layout.setContentsMargins(0, 0, 0, 0)
@@ -104,8 +104,8 @@ class InfoSection(QFrame):
         self.info_frame.setObjectName("InnerBox")
 
         info_layout = QVBoxLayout(self.info_frame)
-        info_layout.setContentsMargins(20, 18, 20, 18)
-        info_layout.setSpacing(10)
+        info_layout.setContentsMargins(18, 14, 18, 14)
+        info_layout.setSpacing(8)
 
         self.info_placeholder_label = QLabel()
         self.info_placeholder_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
@@ -152,10 +152,10 @@ class InfoSection(QFrame):
         duration = metadata.get("duration", "Unknown").strip()
 
         formatted_info = (
-            f"<div style='line-height: 1.35; margin-bottom: 12px;'>"
-            f"<span style='font-size: 16px; font-weight: 800; color: #0F172A;'>{title}</span>"
+            f"<div style='line-height: 1.35; margin-bottom: 8px;'>"
+            f"<span style='font-size: 15.5px; font-weight: 800; color: #0F172A;'>{title}</span>"
             f"</div>"
-            f"<div style='margin-top: 10px; font-size: 13px; color: #475569;'>"
+            f"<div style='margin-top: 8px; font-size: 12.5px; color: #475569;'>"
             f"👤 <span style='color: #64748B;'>Uploader:</span> <b style='color: #4F46E5;'>{uploader}</b><br>"
             f"⏱️ <span style='color: #64748B;'>Duration:</span> <b style='color: #1E293B;'>{duration}</b>"
             f"</div>"
@@ -163,7 +163,7 @@ class InfoSection(QFrame):
         self.info_placeholder_label.setText(formatted_info)
 
         if raw_pixmap and not raw_pixmap.isNull():
-            rounded = create_rounded_pixmap(raw_pixmap, 280, 158, radius=12)
+            rounded = create_rounded_pixmap(raw_pixmap, 260, 146, radius=10)
             self.thumbnail_placeholder_label.setPixmap(rounded)
             self.thumbnail_placeholder_label.setText("")
         else:
@@ -175,9 +175,9 @@ class InfoSection(QFrame):
         self.thumbnail_placeholder_label.setPixmap(QPixmap())
         self.thumbnail_placeholder_label.setText("⚠️\nAnalysis Error")
         formatted_error = (
-            f"<div style='margin-bottom: 8px;'>"
+            f"<div style='margin-bottom: 6px;'>"
             f"<span style='color: #EF4444; font-size: 14px; font-weight: 800;'>⚠️ Analysis Failed</span>"
             f"</div>"
-            f"<div style='color: #DC2626; font-size: 12.5px; line-height: 1.4;'>{error_message}</div>"
+            f"<div style='color: #DC2626; font-size: 12px; line-height: 1.35;'>{error_message}</div>"
         )
         self.info_placeholder_label.setText(formatted_error)

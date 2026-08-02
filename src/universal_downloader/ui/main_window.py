@@ -59,8 +59,9 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Universal Downloader")
-        self.resize(1260, 820)
-        self.setMinimumSize(1040, 700)
+        self.resize(1280, 880)
+        self.setMinimumSize(1040, 720)
+
 
         self.is_dark_theme = False
         self.setStyleSheet(LIGHT_THEME_QSS)
@@ -189,8 +190,9 @@ class MainWindow(QMainWindow):
         scroll_area.setWidget(content_widget)
 
         content_layout = QVBoxLayout(content_widget)
-        content_layout.setContentsMargins(24, 16, 24, 18)
-        content_layout.setSpacing(14)
+        content_layout.setContentsMargins(22, 12, 22, 14)
+        content_layout.setSpacing(10)
+
 
         # Top Right Header Buttons (Theme Toggle & Menu)
         top_bar = QHBoxLayout()

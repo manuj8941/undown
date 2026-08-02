@@ -17,8 +17,9 @@ class StatusSection(QFrame):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 16)
-        layout.setSpacing(10)
+        layout.setContentsMargins(18, 12, 18, 12)
+        layout.setSpacing(8)
+
 
         # Progress Header + Percentage Row
         header_row = QHBoxLayout()

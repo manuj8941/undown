@@ -17,8 +17,9 @@ class URLSection(QFrame):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(14)
+        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setSpacing(10)
+
 
         # Header layout with circular step badge (1)
         header_layout = QHBoxLayout()

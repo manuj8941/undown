@@ -21,8 +21,9 @@ class OutputSection(QFrame):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(14)
+        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setSpacing(10)
+
 
         # Header with circular step badge (4)
         header_layout = QHBoxLayout()
